@@ -1,0 +1,174 @@
+{
+  "id": "ub_mount_v3",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "layout": {
+    "rowGapPx": 12,
+    "paddingPx": 10
+  },
+  "rig": {
+    "type": "UB",
+    "springboardX": -1.45,
+    "lowBarX": 0.45,
+    "highBarX": 2.65,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 1,
+    "scale": 64
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "mt_takeoff",
+      "role": "entry",
+      "pos": [
+        -1.53,
+        1.12,
+        0
+      ],
+      "pitch": 12,
+      "twist": 0,
+      "arch": 8,
+      "headTilt": 10,
+      "lSh": [
+        158,
+        10,
+        0
+      ],
+      "rSh": [
+        158,
+        10,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        16,
+        0,
+        0
+      ],
+      "rHip": [
+        16,
+        0,
+        0
+      ],
+      "lKnee": 18,
+      "rKnee": 18,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lFootAngle": 94,
+      "rFootAngle": 94,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "springboard"
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "mt_flight",
+      "startPos": [
+        -1.15,
+        1.56,
+        0
+      ],
+      "endPos": [
+        2.25,
+        2.08,
+        0
+      ],
+      "apexY": 3.42,
+      "direction": "CW",
+      "startPitch": 24,
+      "somersaultDeg": 324,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.18,
+        0.5,
+        0.82
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.18,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            126,
+            12,
+            0
+          ],
+          "rSh": [
+            126,
+            12,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            36,
+            0,
+            0
+          ],
+          "rHip": [
+            36,
+            0,
+            0
+          ],
+          "lKnee": 34,
+          "rKnee": 34
+        },
+        {
+          "t": 0.5,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.82,
+          "pose": "tuck_open",
+          "lSh": [
+            146,
+            12,
+            0
+          ],
+          "rSh": [
+            146,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "mt_catch",
+      "role": "exit",
+      "pose": "hang",
+      "pos": [
+        2.65,
+        1.56,
+        0
+      ],
+      "pitch": 348,
+      "twist": 0,
+      "legsTogether": true,
+      "straightArms": "down",
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": []
+}

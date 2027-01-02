@@ -1,0 +1,145 @@
+[
+  {
+    "category": "Flair Spindles & Flair Hops (PH spindles flagged Needs Rework)",
+    "skills": [
+      {
+        "id": "cop-mag-FX-I.82",
+        "nameEn": "Flair hopping with 360° turn backward through handstand and back to flair (2 hops)",
+        "difficulty": "D"
+      },
+      {
+        "id": "cop-mag-FX-I.91",
+        "nameEn": "Flair with 1/2 spindle",
+        "difficulty": "A"
+      },
+      {
+        "id": "cop-mag-FX-I.92",
+        "nameEn": "Flair with 1/1 spindle (in 2 circles)",
+        "difficulty": "B"
+      },
+      {
+        "id": "cop-mag-FX-I.93",
+        "nameEn": "Flair with >270° spindle (in 2 circles) directly to handstand",
+        "difficulty": "C"
+      },
+      {
+        "id": "cop-mag-FX-I.98",
+        "nameEn": "Flair with 1/2 spindle to handstand",
+        "difficulty": "B"
+      },
+      {
+        "id": "cop-mag-FX-I.100",
+        "nameEn": "Flair with >270° spindle (in 2 circles) directly to handstand and continue to circle or flair",
+        "difficulty": "D"
+      }
+    ]
+  },
+  {
+    "category": "Butterflies (no equivalent family on any apparatus)",
+    "skills": [
+      {
+        "id": "cop-mag-FX-I.73",
+        "nameEn": "Butterfly",
+        "difficulty": "A"
+      },
+      {
+        "id": "cop-mag-FX-I.74",
+        "nameEn": "Butterfly with 1/1 twist forward or backward",
+        "difficulty": "B"
+      },
+      {
+        "id": "cop-mag-FX-I.75",
+        "nameEn": "Butterfly with 2/1 twist",
+        "difficulty": "C"
+      },
+      {
+        "id": "cop-wag-FX-1.203",
+        "nameEn": "Butterfly forward (torso parallel to floor, slightly arched, legs straddled, feet above hip height); also butterfly backward (feet at or slightly below hip height, also landing in front lying support)",
+        "difficulty": "B"
+      }
+    ]
+  },
+  {
+    "category": "Supine Kip-Position Back Spin (distinct from BB prone stomach spin)",
+    "skills": [
+      {
+        "id": "cop-wag-FX-2.208",
+        "nameEn": "2/1 turn (720°) or more on back in kip position (hip-leg angle closed)",
+        "difficulty": "B"
+      }
+    ]
+  },
+  {
+    "category": "Sideward Salto (BB sideward saltos also deferred)",
+    "skills": [
+      {
+        "id": "cop-wag-FX-4.105",
+        "nameEn": "From take-off forward from one or both legs – salto sideward tucked or piked",
+        "difficulty": "A"
+      }
+    ]
+  },
+  {
+    "category": "Specialized Mixed Combos & Thomas Straddled Double Salto",
+    "skills": [
+      {
+        "id": "cop-wag-FX-3.207",
+        "nameEn": "Flic-flac with 1/1 twist (360°) before hand support; also Arabian (backward take-off) with 1/4 twist (90°) – free (aerial) cartwheel – continuing with 1/4 twist (90°) to front lying support (Tsavdaridou)",
+        "difficulty": "B"
+      },
+      {
+        "id": "cop-mag-FX-III.29",
+        "nameEn": "Double salto straddled with 1/1 turn",
+        "difficulty": "E"
+      }
+    ]
+  },
+  {
+    "category": "Specialized Floor Rolls, Prone Rock, Manna Dislocation & Jump-to-Front-Support",
+    "skills": [
+      {
+        "id": "cop-mag-FX-I.13",
+        "nameEn": "Rock to handstand from prone position (2 s.)",
+        "difficulty": "A"
+      },
+      {
+        "id": "cop-mag-FX-I.16",
+        "nameEn": "From Manna (2 s.), turn over (dislocation) to handstand (2 s.)",
+        "difficulty": "D"
+      },
+      {
+        "id": "cop-mag-FX-I.37",
+        "nameEn": "From L-sit, etc., turn over backward to stand",
+        "difficulty": "A"
+      },
+      {
+        "id": "cop-mag-FX-I.45",
+        "nameEn": "Endo roll piked to handstand, legs together (2 s.)",
+        "difficulty": "C"
+      },
+      {
+        "id": "cop-mag-FX-I.67",
+        "nameEn": "Jump backward to front support",
+        "difficulty": "A"
+      },
+      {
+        "id": "cop-mag-FX-I.68",
+        "nameEn": "Jump backward with pike-stretch or with 1/1 turn to front support",
+        "difficulty": "B"
+      },
+      {
+        "id": "cop-mag-FX-II.7",
+        "nameEn": "Dive roll",
+        "difficulty": "A"
+      },
+      {
+        "id": "cop-mag-FX-III.31",
+        "nameEn": "Jump backward with 1/2 turn to roll forward",
+        "difficulty": "A"
+      }
+    ],
+    "aliasTwins": [
+      "cop-wag-FX-3.102"
+    ]
+  }
+]

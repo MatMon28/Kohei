@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-HB-III.33",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Free circle forward legs together through handstand",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR3_033.svg",
+  "extends": "bar_close_circle_v3"
+}

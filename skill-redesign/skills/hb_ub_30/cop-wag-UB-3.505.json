@@ -1,0 +1,306 @@
+{
+  "id": "cop-wag-UB-3.505",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Swing forward and salto backward with 1/2 turn (180°) stretched to hang on HB",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_3.505_E.webp",
+  "extends": "bar_salto_release_v3",
+  "rig": {
+    "type": "UB",
+    "layout": "single-bar-sequence",
+    "showLowBarContext": true,
+    "stations": [
+      -3.85,
+      -1.95,
+      -0.15,
+      1.75,
+      3.85
+    ],
+    "uprightStations": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "lowBarStations": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "lowBarOffsetX": -0.72,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 0,
+    "showGuide": true
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 0,
+    "scale": 58
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "gieng_sw",
+      "station": 0,
+      "pivot": "highBar",
+      "rotation": "backward",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -156,
+        -98,
+        -38
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "roles": [
+        "entry",
+        "setup",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 10,
+          "headTilt": 6,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -8,
+            0,
+            0
+          ],
+          "rHip": [
+            -8,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.5,
+          "arch": -8,
+          "headTilt": 2,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -16,
+          "headTilt": -6,
+          "lSh": [
+            166,
+            8,
+            0
+          ],
+          "rSh": [
+            166,
+            8,
+            0
+          ],
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "gieng_fl",
+      "startPos": [
+        -1.7,
+        2.94,
+        0
+      ],
+      "endPos": [
+        3.55,
+        2.78,
+        0
+      ],
+      "apexY": 4.22,
+      "direction": "CCW",
+      "startPitch": -112,
+      "somersaultDeg": -302,
+      "startTwist": 0,
+      "twistDeg": 180,
+      "twistStartT": 0.36,
+      "twistEndT": 0.86,
+      "tValues": [
+        0.14,
+        0.5,
+        0.86
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "arch": 14,
+          "headTilt": 10,
+          "lSh": [
+            148,
+            12,
+            0
+          ],
+          "rSh": [
+            148,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": 8,
+          "headTilt": 8,
+          "lSh": [
+            150,
+            10,
+            0
+          ],
+          "rSh": [
+            150,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.86,
+          "arch": -4,
+          "headTilt": 10,
+          "lSh": [
+            134,
+            10,
+            0
+          ],
+          "rSh": [
+            134,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "gieng_catch",
+      "role": "exit",
+      "station": 4,
+      "pose": "hang",
+      "pos": [
+        3.85,
+        1.54,
+        0
+      ],
+      "pitch": -396,
+      "twist": 180,
+      "legsTogether": true,
+      "straightArms": [
+        0.669,
+        -0.743,
+        0
+      ],
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    }
+  ],
+  "arrows": [
+    {
+      "id": "gieng_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.24,
+      "startDeg": -160,
+      "endDeg": -36
+    },
+    {
+      "id": "gieng_tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.36,
+      "labelOffset": "auto"
+    }
+  ]
+}

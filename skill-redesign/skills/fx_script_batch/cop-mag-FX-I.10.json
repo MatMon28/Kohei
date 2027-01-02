@@ -1,0 +1,482 @@
+{
+  "id": "cop-mag-FX-I.10",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Manna (2 s.) and press to handstand (2 s.). Also final phase with straddle",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_010.svg",
+  "isStatic": true,
+  "extends": "fx_hold_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -4.65,
+    "xEnd": 4.65,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 8,
+    "pitch": 0,
+    "scale": 60
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i10_manna",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "manna",
+      "pos": [
+        -3.8,
+        0.56,
+        0
+      ],
+      "pitch": -102,
+      "twist": 0,
+      "arch": 6,
+      "headTilt": 24,
+      "lSh": [
+        -100,
+        10,
+        0
+      ],
+      "rSh": [
+        -100,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        168,
+        0,
+        0
+      ],
+      "rHip": [
+        168,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            -3.8,
+            0,
+            -0.14
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -3.8,
+            0,
+            0.14
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i10_vsit",
+      "role": "setup",
+      "emphasis": "setup",
+      "pose": "v_sit",
+      "pos": [
+        -2.28,
+        0.3,
+        0
+      ],
+      "pitch": -36,
+      "twist": 0,
+      "arch": 4,
+      "headTilt": -18,
+      "lSh": [
+        32,
+        10,
+        0
+      ],
+      "rSh": [
+        32,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        148,
+        0,
+        0
+      ],
+      "rHip": [
+        148,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            -2.28,
+            0,
+            -0.14
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -2.28,
+            0,
+            0.14
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i10_pass",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        -0.76,
+        0.68,
+        0
+      ],
+      "pitch": 118,
+      "twist": 0,
+      "arch": -18,
+      "headTilt": 14,
+      "lSh": [
+        118,
+        10,
+        0
+      ],
+      "rSh": [
+        118,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        128,
+        0,
+        0
+      ],
+      "rHip": [
+        128,
+        0,
+        0
+      ],
+      "lKnee": 124,
+      "rKnee": 124,
+      "allowBentLegs": true,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            -0.56,
+            0,
+            -0.12
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -0.56,
+            0,
+            0.12
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i10_p1",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        0.76,
+        0.86,
+        0
+      ],
+      "pitch": 136,
+      "twist": 0,
+      "arch": -8,
+      "headTilt": 16,
+      "lSh": [
+        136,
+        8,
+        0
+      ],
+      "rSh": [
+        136,
+        8,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "allowBentArms": false,
+      "lHip": [
+        114,
+        0,
+        0
+      ],
+      "rHip": [
+        114,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            0.9,
+            0,
+            -0.11
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            0.9,
+            0,
+            0.11
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i10_p2",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        2.28,
+        0.96,
+        0
+      ],
+      "pitch": 174,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 18,
+      "lSh": [
+        172,
+        8,
+        0
+      ],
+      "rSh": [
+        172,
+        8,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "allowBentArms": false,
+      "lHip": [
+        84,
+        0,
+        0
+      ],
+      "rHip": [
+        84,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            2.28,
+            0,
+            -0.11
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            2.28,
+            0,
+            0.11
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i10_hs",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "handstand",
+      "pos": [
+        3.8,
+        1,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 8,
+      "headTilt": 22,
+      "lSh": [
+        176,
+        3,
+        0
+      ],
+      "rSh": [
+        176,
+        3,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "lHandFlat": true,
+      "rHandFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            3.8,
+            0,
+            -0.04
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            3.8,
+            0,
+            0.04
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold_-3.8",
+      "type": "holdBadge",
+      "pos": [
+        -3.8,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "hold_3.8",
+      "type": "holdBadge",
+      "pos": [
+        3.8,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

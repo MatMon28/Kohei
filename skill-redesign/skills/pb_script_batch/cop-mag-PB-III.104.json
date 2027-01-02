@@ -1,0 +1,274 @@
+{
+  "id": "cop-mag-PB-III.104",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Cast with 1/2 turn to upper arm hang",
+  "originalRef": "public/./cop-media/skills/mag/PB/PB_GR3_104.svg",
+  "extends": "pb_upper_arm_v3",
+  "rig": {
+    "type": "PB",
+    "xStart": -3.25,
+    "xEnd": 3.45,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -2.55,
+      -1.25,
+      0.15,
+      1.45,
+      2.75
+    ],
+    "floorY": 0.55
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 7,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "II104_e",
+      "mode": "support",
+      "stations": [
+        0
+      ],
+      "pitches": [
+        68
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "entry"
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "II104_u1",
+      "role": "setup",
+      "station": 1,
+      "pos": [
+        -1.25,
+        1.2,
+        0
+      ],
+      "pitch": -116,
+      "twist": 0,
+      "arch": -18,
+      "headTilt": -8,
+      "lSh": [
+        152,
+        8,
+        0
+      ],
+      "rSh": [
+        152,
+        8,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        110,
+        0,
+        0
+      ],
+      "rHip": [
+        110,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "down",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "II104_tw",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.15,
+        2.08,
+        0
+      ],
+      "pitch": -82,
+      "twist": 90,
+      "activeTwistDeg": 90,
+      "arch": -6,
+      "headTilt": 6,
+      "lSh": [
+        76,
+        18,
+        0
+      ],
+      "rSh": [
+        76,
+        18,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [
+        18,
+        0,
+        0
+      ],
+      "rHip": [
+        18,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "II104_fl",
+      "role": "core",
+      "station": 3,
+      "pos": [
+        1.45,
+        2.12,
+        0
+      ],
+      "pitch": -68,
+      "twist": 180,
+      "activeTwistDeg": 90,
+      "arch": 4,
+      "headTilt": 10,
+      "lSh": [
+        64,
+        16,
+        0
+      ],
+      "rSh": [
+        64,
+        16,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 10,
+      "lHip": [
+        4,
+        0,
+        0
+      ],
+      "rHip": [
+        4,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "II104_ua",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 4,
+      "pos": [
+        3.095,
+        1.551,
+        0
+      ],
+      "pitch": -50,
+      "twist": 180,
+      "arch": 8,
+      "headTilt": 12,
+      "lSh": [
+        28,
+        62,
+        0
+      ],
+      "rSh": [
+        28,
+        62,
+        0
+      ],
+      "lElb": 108,
+      "rElb": 108,
+      "lHip": [
+        -24,
+        0,
+        0
+      ],
+      "rHip": [
+        -24,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "allowBentArms": true,
+      "pins": {
+        "lUpperArm": {
+          "anchor": "pbRailR",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0.78,
+            0.32,
+            0.52
+          ]
+        },
+        "rUpperArm": {
+          "anchor": "pbRailL",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0.78,
+            0.32,
+            -0.52
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "II104_dir",
+      "type": "swingArc",
+      "pivot": [
+        -1.25,
+        1.76,
+        0
+      ],
+      "radius": 1.02,
+      "startDeg": -146,
+      "endDeg": -38
+    },
+    {
+      "id": "II104_twa",
+      "type": "twistArrow",
+      "phase": 2,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.28,
+      "labelOffset": "auto"
+    }
+  ]
+}

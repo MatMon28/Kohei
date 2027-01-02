@@ -8,6 +8,95 @@
 
 ## 0. Current Status & Next Step (Zero-Prompt Handoff)
 
+- **TODO — Rework `hard15` and `pilot` skills:** the results in `skill-redesign/skills/hard15/` and `skill-redesign/skills/pilot/` (and their `output/` renders) were visually bad and must be reworked later (re-author against the current v2/v3 engine, canonical poses and review view). Do not treat them as final/approved. Note: `PH-II.35` and `PH-II.51` in `hard15` already had `rowFlow: "continuation"` applied, but still need the full rework.
+
+- **Latest Batch (`fx_script_batch` — 103 Floor Exercise Skills, 7 New Cross-Apparatus FX v3 Families + Deterministic Compiler):**
+  - **Status:** Audited all `125` unique pending FX skills (+ `1` alias), deferred `22` unique (+ `1` alias) far-from-family skills (`skill-redesign/manifests/fx-deferred-skills.json`), created **7 new reusable FX v3 families** derived from BB/PH/PB/FX references (`fx_leap_v3`, `fx_turn_v3`, `fx_acro_v3`, `fx_hs_turn_v3`, `fx_arabian_v3`, `fx_circle_flair_v3`, `fx_russian_v3`), and deterministically compiled all **`103` active FX skills** via `skill-redesign/scripts/compile-fx-all.mjs` into `skill-redesign/skills/fx_script_batch/` (`skill-redesign/manifests/fx-family-groups.json`):
+    - **Group A (`fx_leap_v3`, 20):** WAG dance leaps (`1.103, 1.105, 1.111–112, 1.201–202, 1.204–205, 1.211–212, 1.301–302, 1.304–305, 1.311, 1.402, 1.404–405, 1.409, 1.509`).
+    - **Group B (`fx_leap_v3`, 18):** WAG dance jumps + floor front-lying-support landings (`1.106–110, 1.114, 1.206–209, 1.213–214, 1.306–307, 1.309–310, 1.313, 1.407`).
+    - **Group C (`fx_turn_v3`, 16):** WAG pirouette turns (`2.101, 2.201–207, 2.301, 2.307, 2.402–404, 2.407, 2.503, 2.507`).
+    - **Group D (`fx_acro_v3`, 8):** Tumbling acro (`I.49, II.1, III.13, 3.105–107, 4.103–104`).
+    - **Group E (`fx_hs_turn_v3`, 8):** Handstand turns & back-roll/walkover-to-HS (`I.31, I.109–110, 3.101, 3.103–104, 3.201, 3.203`).
+    - **Group F (`fx_arabian_v3`, 5):** Single & double Arabians (`4.205, 4.505, III.10–11, III.41`).
+    - **Group G (`fx_circle_flair_v3`, 3):** MAG floor circles & flairs (`I.79, I.81, I.86`).
+    - **Group H (`fx_russian_v3`, 3):** MAG floor Russian wendeswings 360°–1080°+ (`I.103–105`).
+    - **Group I (`fx_hold_v3`, 12):** MAG strength holds, presses, splits & scales (`I.3, I.8–10, I.14, I.20–21, I.32, I.34, I.55, I.61–62`).
+    - **Group J (`fx_salto_fwd_v3`, 4):** Forward saltos & front-support landings (`II.4, II.38, 4.201, 4.601`).
+    - **Group K (`fx_double_back_v2`/`fx_salto_bwd_v3`, 6):** Double & triple back saltos (`II.46, III.5, III.18, III.24, 5.602, 5.802`).
+  - **Engine Fixes Applied:** `engine/skeleton.mjs` (`footFlat` horizontal XZ projection; removed 15° downward tilt on unpinned `handFlat`) and `engine/renderer.mjs` (3D projected heel/ball/toe & palm floor-top lift preventing front-facing `±Z` floor dips).
+  - **Validation & Unbiased QA:** `preflight.mjs --dir fx_script_batch --v2` **103/103 PASS** (`0` errors, `0` warnings, `max IK err = 0.0190` [`0.0000` on 99/103], `Export chk: OK`). Multi-round unbiased `flash` QA critics (up to 17–20 skills/critic) + targeted micro-fixes verified across all 103 skills; `skill-review.html` built & verified (`--all --verify`).
+  - **Catalog Status:** `CATALOG_STATUS.md` regenerated — **`done=856`** (`793` authored + `63` auto-linked), **`pendingUnique=388`**, **FX: `176` done, `23` pending** (`22` unique deferred in `fx-deferred-skills.json` + `1` alias).
+  - **Next step:** Review `fx_script_batch` in `skill-review.html` for any user tweaks, then tackle either the `22` deferred complex FX skills (spindle flairs, butterflies, Thomas/Gogean/rolls) or the next apparatus batch (`BB` 40 / `PB` 54 / `HB` 58 / `SR` 64 / `UB` 139).
+
+- **Previous Batch (`hb_ub_30`)**: Batch `hb-ub-30` — 30 HB (14) & UB (16) Skills + 7 New `*_v3` Families
+
+  - **Status**: 30 pending HB/UB skills authored deterministically as clean-room `engineVersion: 2` JSONs extending 7 newly established reusable `*_v3` families (including 3 cross-apparatus HB↔UB families).
+  - **Cross-Apparatus HB↔UB Families Created (3)**:
+    - `bar_tkatchev_v3`: covers HB (`II.21`, `II.28`, `II.34`) and UB (`5.410` Ray/Tweddle, `5.510` Church/Fenton, `4.608` clear pike reverse hecht).
+    - `bar_salto_release_v3`: covers HB (`II.40`, `II.41`, `II.57`, `II.65`) and UB (`3.608` Jaeger 360°, `3.505` Gienger stretched 1/2).
+    - `bar_close_circle_v3`: covers HB (`III.103`, `III.63`, `III.33`) and UB (`4.101`, `4.107`, `5.305`).
+  - **Apparatus-Specific Families Created (4)**:
+    - `hb_overbar_release_v3`: `HB-II.88` (Kovacs tucked), `HB-II.95` (Kovacs piked), `HB-II.66` (Gaylord 1/2), `HB-II.9` (Markelov straight + 1/2).
+    - `ub_bar_transition_v3`: `UB-3.404` (Pak), `UB-3.407` (Bail 1/2), `UB-4.208` (clear pike LB→HB), `UB-5.409` (Maloney sole circle LB→HB).
+    - `ub_mount_v3`: `UB-1.206` (straddle jump / hecht repulsion over LB), `UB-1.308` (round-off backward flight over LB), `UB-1.407` (forward tucked salto over LB).
+    - `ub_underswing_dismount_v3`: `UB-6.302` (3-row underswing / straddle / Brunner dismount).
+  - **Validation**: **30/30 PASS** (`validate.mjs` **0 errors, 0 warnings**) across both `precision-blueprint` and `classic-crisp` (`.kh-mono-mask`) presets, verified across 4 visual review rounds against all 30 CoP references.
+  - **Required Engine Patch (`library/apparatus.mjs` `buildUB`)**: Add optional `cfg.springboardX` (renders springboard + registers `anchors.springboard` & `anchors.springboardTail`) and `cfg.floorLeftX` (extends floor mat left bound for round-off mounts) in `buildUB` two-bar mode — exact patch is in `docs-updates/doc-patches.md`.
+
+  ### New Reusable Families (7)
+  - `families/bar_close_circle_v3.json`
+  - `families/bar_salto_release_v3.json`
+  - `families/bar_tkatchev_v3.json`
+  - `families/hb_overbar_release_v3.json`
+  - `families/ub_bar_transition_v3.json`
+  - `families/ub_mount_v3.json`
+  - `families/ub_underswing_dismount_v3.json`
+
+  ### Included Skills (30)
+  - `cop-mag-HB-II.21` (MAG HB · II.21, C) [`bar_tkatchev_v3`] — Swing forward and vault backward piked to hang, also with 1/2 turn
+  - `cop-mag-HB-II.28` (MAG HB · II.28, D) [`bar_tkatchev_v3`] — Stalder or free hip circle backward to Tkatchev straddled, also with 1/2 turn
+  - `cop-mag-HB-II.34` (MAG HB · II.34, D) [`bar_tkatchev_v3`] — Piatti piked, also with 1/2 turn
+  - `cop-mag-HB-II.40` (MAG HB · II.40, D) [`bar_salto_release_v3`] — Swing backward and salto forward piked to hang, also from el-grip
+  - `cop-mag-HB-II.41` (MAG HB · II.41, E) [`bar_salto_release_v3`] — Salto forward straight (Jäger straight), also from el-grip
+  - `cop-mag-HB-II.57` (MAG HB · II.57, C) [`bar_salto_release_v3`] — Swing forward 1/2 turn to salto forward straddled to hang
+  - `cop-mag-HB-II.65` (MAG HB · II.65, E) [`bar_salto_release_v3`] — Salto forward tucked (or straddled) over the bar, also from el-grip
+  - `cop-mag-HB-II.88` (MAG HB · II.88, D) [`hb_overbar_release_v3`] — Double salto backward tucked over the bar
+  - `cop-mag-HB-II.95` (MAG HB · II.95, E) [`hb_overbar_release_v3`] — Kovacs piked or straight
+  - `cop-mag-HB-II.66` (MAG HB · II.66, G) [`hb_overbar_release_v3`] — Gaylord with 1/2 turn
+  - `cop-mag-HB-II.9` (MAG HB · II.9, C) [`hb_overbar_release_v3`] — Markelov straight with legs together, also with 1/2 turn
+  - `cop-mag-HB-III.103` (MAG HB · III.103, A) [`bar_close_circle_v3`] — Stoop circle forward to straddle cut to hang or support
+  - `cop-mag-HB-III.63` (MAG HB · III.63, C) [`bar_close_circle_v3`] — Stoop circle rearward forward through handstand
+  - `cop-mag-HB-III.33` (MAG HB · III.33, C) [`bar_close_circle_v3`] — Free circle forward legs together through handstand
+  - `cop-wag-UB-5.410` (WAG UB · 5.410, D) [`bar_tkatchev_v3`] — Pike sole circle backward, counter straddle-reverse hecht over HB to hang (Ray); also with 1/2 turn (180°) to hang in mixed L-grip (Tweddle)
+  - `cop-wag-UB-5.510` (WAG UB · 5.510, E) [`bar_tkatchev_v3`] — Pike sole circle backward, counter pike hecht over HB to hang (Church); also with 1/2 turn (180°) to hang in mixed L-grip (Fenton)
+  - `cop-wag-UB-4.608` (WAG UB · 4.608, F) [`bar_tkatchev_v3`] — Clear pike circle backward with counter pike – reverse hecht over HB to hang
+  - `cop-wag-UB-3.608` (WAG UB · 3.608, F) [`bar_salto_release_v3`] — Jaeger salto piked with 1/1 turn (360°) to hang on HB
+  - `cop-wag-UB-3.505` (WAG UB · 3.505, E) [`bar_salto_release_v3`] — Swing forward and salto backward with 1/2 turn (180°) stretched to hang on HB
+  - `cop-wag-UB-4.101` (WAG UB · 4.101, A) [`bar_close_circle_v3`] — Clear straddle circle forward to clear support
+  - `cop-wag-UB-4.107` (WAG UB · 4.107, A) [`bar_close_circle_v3`] — Rear support – seat (pike) circle backward to rear support
+  - `cop-wag-UB-5.305` (WAG UB · 5.305, C) [`bar_close_circle_v3`] — Pike sole circle forward in reverse grip to handstand, also with 1/2 turn (180°) to handstand
+  - `cop-wag-UB-3.404` (WAG UB · 3.404, D) [`ub_bar_transition_v3`] — Hang on HB, facing LB – swing forward, salto backward stretched between bars to clear support on LB
+  - `cop-wag-UB-3.407` (WAG UB · 3.407, D) [`ub_bar_transition_v3`] — Swing backward, release and 1/2 turn (180°) in flight between the bars to clear support on LB
+  - `cop-wag-UB-4.208` (WAG UB · 4.208, B) [`ub_bar_transition_v3`] — Clear pike circle backward on LB with counter flight to hang on HB
+  - `cop-wag-UB-5.409` (WAG UB · 5.409, D) [`ub_bar_transition_v3`] — Inner front support on LB – pike sole circle backward through handstand with flight to hang on HB
+  - `cop-wag-UB-1.206` (WAG UB · 1.206, B) [`ub_mount_v3`] — Free straddle jump over LB to hang on HB; also hecht jump (legs together) with hand repulsion over LB to hang on HB
+  - `cop-wag-UB-1.308` (WAG UB · 1.308, C) [`ub_mount_v3`] — Round-off in front of LB – flight backward over LB with legs together or straddled to hang on HB
+  - `cop-wag-UB-1.407` (WAG UB · 1.407, D) [`ub_mount_v3`] — Salto forward tucked over LB to hang on HB without touching LB
+  - `cop-wag-UB-6.302` (WAG UB · 6.302, C) [`ub_underswing_dismount_v3`] — From HB – clear underswing with salto forward tucked or piked, also with 1/2 turn (180°); clear straddle circle with salto forward tucked (Plichta), also with 1/2 turn (Alt), or piked with 1/2 turn (Rodrigues); clear pike underswing to salto forward stretched with 1/2 turn (Brunner)
+
+- **Previous Batch (`pb_script_batch` — 95 MAG Parallel Bars Skills, Deterministic Script + 6 New PB v3 Families):**
+  - **Status:** 95 pending MAG PB skills deterministically compiled via `skill-redesign/scripts/compile-pb.mjs` under `skill-redesign/skills/pb_script_batch/`, backed by **6 new reusable PB v3 families** (`pb_dismount_side_v3`, `pb_dismount_hang_v3`, `pb_support_salto_v3`, `pb_giant_v3`, `pb_felge_v3`, `pb_uprise_v3`) plus 2 existing PB families (`pb_moy_v2`, `pb_upper_arm_v3`):
+    - **Family A (`pb_dismount_side_v3`, 15):** `IV.5, IV.8–12, IV.15, IV.18, IV.21–22, IV.28, IV.32, IV.34, IV.36, IV.40` (side vs end-of-bars, `facing-left` CCW fwd vs `facing-right` CW fwd `IV.15`/`IV.11-r2` vs `facing-left` CW bwd `IV.32` vs `facing-right` CCW bwd, plus 1-arm HS high wende `IV.28`).
+    - **Family B (`pb_dismount_hang_v3`, 5):** `IV.43, IV.45–47, IV.53` (completes **Group IV Dismounts 100%**).
+    - **Family C (`pb_support_salto_v3`, 14):** `II.39–40, II.47, II.52, II.54, II.101, II.105–107, II.111, II.113–114, II.117, II.119` (distinguishes `facing-right` CCW bwd saltos, `facing-left` CCW fwd saltos, and mirrored `facing-right` CW fwd saltos `II.111` & `II.119`).
+    - **Family D (`pb_moy_v2`, 5):** `III.8–10, III.14–15` (completes **Moy 100%**, incl. 2-row `III.10` CW fwd salto and no-release bent/straddled `III.14–15`).
+    - **Family E (`pb_giant_v3`, 16):** `III.22, III.38–40, III.50, III.52–53, III.60, III.66, III.69–72, III.77–78, III.83`.
+    - **Family F (`pb_felge_v3` + `pb_upper_arm_v3`, 16):** Casts `III.104–105, III.111`; backward Felge (`CCW`) `III.99–100, III.106` (2 rows), `III.107–108, III.114, III.119, III.122–123, III.125–126`; forward Felge (`CW`) `III.127–128`. *(Deferred severely top-cropped `III.115`, `III.117`.)*
+    - **Family G (`pb_uprise_v3`, 24):** Forward uprise `I.2–3, I.7, I.17–18`; backward roll `I.14, I.20–21, I.24, I.30, I.34` (`facing-right` CCW) & mirrored Dalton `I.35` (`facing-left` CW); backward uprise `I.39–40, I.44–45, I.50, I.51` (2 rows), `I.52, I.54, I.59–62` (`facing-left` CCW).
+  - **Validation & Review Passes (`pb_script_batch`, Round 1 + Round 2):** Applied both user review rounds across `compile-pb.mjs` (systemic: `oneArmHsTurnPhase` plumb `lHand` orbit w/ lifted `freeSh: [118,28,0], freeElb: 20`, `proneCatchPhase` forward-reaching arms, collinear swinging `hangPhase` `localP: ±20` feet-left/right w/ 0° shoulder kink, almost-straight `supportFrontHighPhase` `lean: 50, hipFlex: 34` & straighter support swing entries `pitch: ±52, lHip: 32`, tighter high-twist flight counts; targeted: `I.18` sideways back-to-viewer 1-rail HS at `-450°`, `III.100` F5 `lHand` pinned on `pbRailR`, `III.128` clean airborne F4, `III.39` airborne F5, `III.40` airborne F4 + F6 `rHand` on `pbRailL`, `III.77` F4 legs between bars, plus Round 1 fixes on `I.2, I.14, II.39–40, III.8, III.10, III.14–15, III.38, III.69–71, III.99, III.105–108, III.114, III.119, III.123, IV.10–11, IV.22, IV.28, IV.47`). All 51 Round-2 modified skills PASS (`0` errors, `0` warnings, `max IK err=0.0032` [`0.0000` on 48/51], `Export chk: OK`), visually verified via 2 `flash` QA critics on deduplicated representatives + `skill-review.html` (`--all --modified`, `cards=51`, `orig=OK`, `bp=OK`, `errors=0`).
+  - **Catalog status:** `CATALOG_STATUS.md` regenerated — **`done=826`** (`763` authored + `63` auto-linked), **`pendingUnique=418`**, **PB: `122` done, `54` pending** (`2` shorthand-only).
+  - **Next step:** Review `pb_script_batch` in `skill-review.html`, then build a follow-up PB batch for the remaining `54` pending PB skills (Glide Kip `III.74–92`, Diamidov/Healy/Makuts/Stützkehr `II.2–38, II.56–86, III.29–48`, Shoot-up `III.130–137`, and cropped `III.115`/`III.117`).
+
 - **Latest Imported Batch (`ph_script_32` — 32 MAG PH Skills, Deterministic Round 7):**
   - **Status:** 32 pending MAG PH skills imported under `skill-redesign/skills/ph_script_32/` (`II.38, II.40, II.44, II.55–58, II.68–69, II.71, II.74, II.76, II.79, II.97, II.103–105, II.110–113, III.57–59, III.64–65, III.70, III.75–76, IV.7–9`) covering DSA/DSB, Kehr/Sohn, Reverse Stöckli/Bezugo, Czechkehre, Wendeswing fwd 1/2, Russian wendeswings 180°–1080°+ (leather, pommels, 3/3 travel), and Russian wende dismounts 360°–1080°+.
   - **Excluded (16 complex pending PH skills):** 10 `ph_handstand` (`I.39, II.52, II.54, IV.4, IV.5, IV.10, IV.15, IV.16, IV.20, IV.21`), 4 `ph_general` (`II.62, II.73, IV.2, IV.13`), and 2 3-part combos (`III.46, III.52`).
@@ -17,16 +106,18 @@
   - **Catalog status:** `CATALOG_STATUS.md` regenerated — **`done=628`** (`565` authored + `63` auto-linked), **`pendingUnique=616`**, **PH: `86` done, `16` pending** (`4` shorthand-only).
   - **Next step:** Author the remaining `16` complex pending PH skills (`10` handstand, `4` general, `2` 3-part combos) and visually QA `ph_script_32` / rework the `7` flagged PH spindle skills.
 
-- **PH Circle Spindle Skills (7 skills — Status: `Done — Needs Rework`):**
-  - **Skills flagged for future rework (still counted as `done` in `CATALOG_STATUS.md`):**
-    - `base24_b2/cop-mag-PH-II.25` (Any 1/4 spindle)
-    - `ph_lib_30/cop-mag-PH-II.34` (Any 1/1 spindle within max 2 circles on the end)
-    - `ph_lib_30/cop-mag-PH-II.36` (Cross support, 1/1 spindle with hands between the pommels, max 2 circles)
-    - `ph_lib_30/cop-mag-PH-III.14` (Travel forward or backward with 1/4 spindle to side support on 2 pommels)
-    - `ph_lib_30/cop-mag-PH-III.15` (All travels with 1/2 spindle in side support)
-    - `ph_lib_30/cop-mag-PH-III.17` (From an end, side travel with 2x 1/2 spindle to other end)
-    - `ph_lib_30/cop-mag-PH-III.22` (Any travel forward 3/3 with 1/2 spindle from one pommel over the other pommel)
-  - **Note:** Spindle-vs-circle rotation directions were flipped to be opposite (`7/7 PASS` preflight), but the user rejected the visual result — keep them marked `done` in the catalog while queuing all 7 for a proper visual/biomechanical rework pass later.
+- **PH Circle Spindle Skills (7 skills — Reworked & Verified, `7/7` PASS):**
+  - **Deterministic generator:** `skill-redesign/scripts/build-circle-spindles.mjs` (pure `CCW` leg circle `-Z → -X → +Z → +X → -Z` + `CW` spindle `+Δtwist`, `twistArrow dir: 1`, matching `ph_script_32` / `ph_lib_30` canonical side supports `roll: ±16/-64/+44`, side flanks `pitch: ±82` / `supSh: [-80, 10, 0]` / `freeSh: [0, -52, 0]` preserving `poses.json` torso twist, cross flanks `pitch: ±24, roll: ±36`, pure `twist: 0/180` on 2-hand `crossRear`, and `pitch: ±22` mixed pommel+leather bridge leveling).
+  - **Metrics (`preflight.mjs --v2`, Precision Blueprint, `0` errors, `0` warnings, `IK err=0.0000`):**
+    - `base24_b2/cop-mag-PH-II.25` (Any 1/4 spindle): `10f` / `2 rows`, `717×313`, `55.1 KB`, `IK:16 err=0.0000`, `PASS`.
+    - `ph_lib_30/cop-mag-PH-II.34` (Any 1/1 spindle within max 2 circles on the end): `10f` / `2 rows`, `873×316`, `54.1 KB`, `IK:15 err=0.0000`, `PASS`.
+    - `ph_lib_30/cop-mag-PH-II.36` (Cross support, 1/1 spindle with hands between the pommels, max 2 circles): `10f` / `2 rows`, `865×316`, `53.9 KB`, `IK:15 err=0.0000`, `PASS`.
+    - `ph_lib_30/cop-mag-PH-III.14` (Travel forward or backward with 1/4 spindle to side support on 2 pommels): `10f` / `2 rows`, `743×360`, `56.0 KB`, `IK:16 err=0.0000`, `PASS`.
+    - `ph_lib_30/cop-mag-PH-III.15` (All travels with 1/2 spindle in side support): `8f` / `2 rows` (`rowFlow: "continuation"`), `640×340`, `44.2 KB`, `IK:12 err=0.0000`, `PASS`.
+    - `ph_lib_30/cop-mag-PH-III.17` (From an end, side travel with 2x 1/2 spindle to other end): `15f` / `3 rows` (`rowFlow: "continuation"`), `840×516`, `79.8 KB`, `IK:22 err=0.0000`, `PASS`.
+    - `ph_lib_30/cop-mag-PH-III.22` (Any travel forward 3/3 with 1/2 spindle from one pommel over the other pommel): `10f` / `2 rows` (`rowFlow: "continuation"`), `783×339`, `57.2 KB`, `IK:17 err=0.0000`, `PASS`.
+  - **Strict Interactive Review View locked (`build-review-widget.mjs` + `SKILL.md` Section 5):** All future redesign reviews render as a single vertical numbered list (`1, 2, 3, ...`) with skill ID + CoP description and side-by-side **Original CoP** (left) vs **Precision Blueprint · multi-color** (right), Modified/Untouched tabs only on partial passes (`--modified`), and zero toggles/switchers/thumbnails/diagnostics.
+  - **Next step:** Confirm visual sign-off on the 7 reworked circle spindles (and optionally apply the same pattern to `ph_lib_30/cop-mag-PH-III.23` Row 1 or `pilot/cop-mag-PH-II.26` if desired), then author the remaining `16` complex pending PH skills.
 
 - **Latest Imported Batch (`ph_lib_30` — 30 MAG PH Skills, New PH Library):**
   - **Status:** 30 pending MAG PH skills imported under `skill-redesign/skills/ph_lib_30/` (`II.2, II.8, II.14, II.28–30, II.34, II.36, III.2–4, III.8–9, III.11, III.14–15, III.17, III.22–23, III.29, III.32–35, III.37–41, IV.1`), plus deterministic scripts `scripts/generate-ph-batch.mjs` and `scripts/validate-and-render.mjs`.
@@ -375,6 +466,15 @@ User visual review of the 25 v2.2 skills flagged that while **VT** and **FX** lo
 
 ## 5. Workflow Retrospective Log
 
+- `hb_ub_30`: Cross-Apparatus HB↔UB Family Inheritance (`rig.type`)
+- `hb_ub_30`: Law-of-Cosines Straight Arms on `BarSwingSegment` `contact: "sole-circle"`
+- `hb_ub_30`: Bar-Dot Placement Relative to Each Flight Frame (Over-Bar vs Same-Side Releases)
+- `hb_ub_30`: Backward vs Forward Giant Swing & Facing Orientation
+- `hb_ub_30`: Directional `straightArms: [ux, uy, uz]` for Free-Hip, Inlocate, Seat-Circle & Forward-Drop Poses
+- `hb_ub_30`: Twist-Before-Pike Timing & Catch Swing Momentum
+- `hb_ub_30`: Aligned Catch Hang Shoulder Line (`straightArms: [ux, uy, uz]` vs `"down"`)
+- `hb_ub_30`: Markelov Built-In 1/2 Twist & Same-Side vs Over-Bar Flight Framing
+
 | Date / Run | Friction Found | Fix Applied |
 | --- | --- | --- |
 | 2026-12-28 (Chats 1–2) | Skipped clean-room/density/multi-variation checks and 3-skill gate; Pilot v1 (~10.4M tokens) was rejected | Locked clean-room + CoP-density + continuous kinematics engine + 1–3 skill stress-test gate in `kohei-skill-redesign/SKILL.md` |
@@ -413,5 +513,10 @@ User visual review of the 25 v2.2 skills flagged that while **VT** and **FX** lo
 | 2027-01-01 (PH Pose, Grip & Rotation Library) | (1) `solveStraightArmPelvis` used `Math.min(R0, R1)` on 2-hand solves, bending pommel arms `45.9°` when bridging mixed pommel (`gripOffset`) + flat leather (`handFlatDrop`); (2) narrow leather↔pommel spans tilted the bisector `54°` sideways; (3) `buildStaticPhaseSegment` clobbered `pose` `pitch`/`twist` with `prevState`; (4) `PhHandstandSegment` hover clamp used `0.94` (`106°` bend on `PH-II.51`); (5) `rotRoll(+34)` aimed cross-circle flanks behind horse instead of front | Upgraded `solveStraightArmPelvis` to exact unequal-radius sphere intersection (`skeleton.mjs`); widened leather↔pommel bridge spans with natural `±10°` shoulder tilt, pose-first inheritance, 26 `phGrip` presets, and `PhRotationSegment` (`kinematics.mjs`/`resolve.mjs`/`apparatus.mjs`); tightened `PhHandstandSegment`/`PhOrbitSegment` hover reach (`0.993`); authored & visually verified 61 PH poses (`verify-ph-library.mjs`: `6/6` suites, `134f`/`27r`, `0` err, `IK=0.0000`, `maxElb=4.3°`) |
 | 2027-01-01 (`ph_lib_30` Gemini Import + Engine Patches) | (1) `renderer.mjs` treated tilted back views (`fwd3.z < -0.35`) as side profiles; (2) `resolvePhGrip` `assignPair` compared `x=0` shoulders against station-shifted anchors (`x=±3.6m`), swapping `lHand`/`rHand` on travels | Imported 30 PH skills (`ph_lib_30/`) + deterministic `generate-ph-batch.mjs` & `validate-and-render.mjs`; patched `renderer.mjs` (`isBackView` / `sideProj`) and `kinematics.mjs` (centered `assignPair`); `preflight.mjs`: `30/30` PASS (`0` err, `0` warn, `IK=0.0000`); PH now `54` done / `48` pending |
 | 2027-01-01 (`ph_script_32` Gemini Import) | Mixed pommel+leather `bridgePitchTilt: ±10` + `roll: ±44` skewed torso/pelvis; circle-swing poses wobbled during single-hand turns; Russian dismount twist steps exceeded `150°` | Imported 32 PH skills (`ph_script_32/`, `32/32` PASS, `0` err, `0` warn, `IK=0.0000`, `23.7–91.7 KB`); recorded explicit `pitch: 0` bridge uprightness, pure Y-axis `spinOnArmPose`, decreasing-twist Russian cycle, and dismount station separation; PH now `86` done / `16` pending |
+| 2027-01-02 (PH Circle Spindles Rework + Strict Review View) | (1) Overriding `poses.json` `ph_side_front`/`ph_side_front_back` (`roll: ±16`) with extreme `roll: -68/-74/+46` crushed side-position torsos and `twist: 125` + `roll: 46` shoved shoulders 28cm off-axis; (2) zeroing `hipTwist`/`shoulderTwist` and using `supSh: [0, 78, 0]` skewed side-flank shoulders off the supporting arm; (3) oblique `twist: ±25..35°` on 2-hand `crossRear` over Z-aligned pommels collapsed `solveStraightArmPelvis` flat onto the horse; (4) stacked wrapped-sequence rows looked like independent variations | Rebuilt all 7 circle spindles deterministically in `skill-redesign/scripts/build-circle-spindles.mjs` using canonical `ph_script_32` / `ph_lib_30` side supports (`roll: ±16/-64/+44`), side flanks (`pitch: ±82`, `supSh: [-80,10,0]`, `freeSh: [0,-52,0]`), cross flanks (`pitch: ±24, roll: ±36`), pure `twist: 0/180` on 2-hand `crossRear`, and `pitch: ±22` on mixed bridges; added `layout.rowFlow: "continuation"` (left-aligned rows + dashed S-return connector arrow in `kinematics.mjs`/`renderer.mjs`, enabled on `III.15`, `III.17`, `III.22`) — `7/7` PASS (`0` err, `0` warn, `IK=0.0000`); locked strict vertical numbered review view in `build-review-widget.mjs` & `SKILL.md` Section 5 |
+| 2027-01-02 (`pb_script_batch` — 95 PB Skills & 6 New Families) | (1) Support/uprise phases using `pitch: ±48°` with `hipFlex: 0` pointed straight legs *below* the rails instead of above; (2) straight-leg pikes in 4-frame double saltos had pelvises pointing toward each other (`> <`) and collided at apex unless horizontal flight span >= `5.4–5.9m`; (3) narrow `twistStartT..twistEndT` windows (`0.37`–`0.42`) tripped the `150°`/frame twist-step gate on early/late twists; (4) several PB skills mirror facing & rotation vs siblings (`PB-I.35`, `PB-II.111`, `PB-II.119`, `PB-IV.15`, `PB-IV.32`, `PB-III.127–128`) | Transcribed all 95 crisp 900px CoP refs up front; created 6 reusable PB v3 families (`pb_dismount_side_v3`, `pb_dismount_hang_v3`, `pb_support_salto_v3`, `pb_giant_v3`, `pb_felge_v3`, `pb_uprise_v3`) + `skill-redesign/scripts/compile-pb.mjs` with exact facing/swing truth table, `supportFrontHighPhase` (`pitch: ±12, hipFlex: 106`) & high backswing (`pitch: ±120`), elbow-on-top `twoRailUaPins`, adaptive twist-window frame sizing, and wider pike/straight spans; validated `95/95` PASS (`0` err, `0` warn, `max IK=0.0164`, 24 high-res diff inspections + 95-card `skill-review.html` verified) |
+| 2027-01-02 (`pb_script_batch` User Review Pass — 53 Modified Skills) | (1) Prone salto-to-hang catches pinned hands at `stationX` (over pelvis) while `thorax` sat `0.45m` ahead, forcing IK arms backward toward hips; (2) alternating `lHand`/`rHand` on multi-turn HS pirouettes broke same-arm continuity; (3) `hangPhase` `pitch: ±28` with vertical `straightArms: 'down'` introduced a ~30° shoulder kink; (4) `minFramesForTwist` ignored `activeTwSpan` on `720°/900°` dismounts, padding extra twist frames | Added `proneCatchPhase` (`pos` back `-0.28`, `pinOffset` forward `+0.58`, `lSh/rSh: [148,14,0]`), `oneArmHsTurnPhase` (exact plumb shoulder orbit keeping `lHand` pinned on `pbRailL`/`pbRailR` with `IK err=0.0000`), tightened `hangPhase` (`pitch: ±3`, `straightArms: 'down'`), opened `supportFrontHighPhase` (`lean: 26, hipFlex: 68`), fixed twist-frame divisor for `>= 360°`, and applied all 32 per-skill fixes (`53/53` modified PASS, `0` err, `0` warn, verified via 4 `flash` QA critics + targeted micro-pass + `--modified` `skill-review.html`) |
+| 2027-01-02 (`pb_script_batch` Round-2 Polish — 51 Modified Skills) | (1) Halving `localP` (`localP * 0.5`) in `hangPhase` prevented a natural swinging hang without shoulder kink; (2) `supportFrontHighPhase` (`lean: 26, hipFlex: 68`) & support-swing entries (`pitch: ±14/38, lHip: 110/84`) still read too piked; (3) `III.77` F4 `twist: 90, lHip: 58` projected knees outside `+Z` (`pbRailR`); (4) `oneArmHsTurnPhase` `freeSh: [136,26,0]` drooped to rail while `[84,38,0]` bridged horizontally between adjacent `I.18` frames | Set `hangPhase` `armRad = localP * DEG` (`localP = ±20` feet-left/right, 0° kink); opened `supportFrontHighPhase` (`lean: 50, hipFlex: 34`) & support swing entries (`pitch: ±52, lHip: 32`); tuned `oneArmHsTurnPhase` `freeSh: [118,28,0], freeElb: 20`; set `I.18` final HS `-450°` (sideways back-to-viewer), split `III.39`/`III.40` airborne/catch phases, pinned `III.100` F5 `lHand`, raised `III.128` F4, and kept `III.77` F4 legs between bars (`51/51` PASS, `0` err, `0` warn, 2 `flash` QA critics on deduplicated representatives + `--modified` `skill-review.html`) |
+| 2027-01-02 (`fx_script_batch` — 103 FX Skills & 7 New Families) | (1) Positive `camera.pitch` sloped FX floor lines and dipped near-side `+Z` feet/hands; (2) oblique horizontal circle/Russian passes with `roll = 0` rolled one shoulder 25cm low and collapsed `straightArms: 'up'` arms; (3) 4-frame doubles and 6-frame triples aliased stroboscopically (`~180°`/step) hiding 2nd/3rd inversions; (4) `straddle` `roll: 52` + `lHip: [112,62]` foreshortened into a bent-knee tent; (5) small 5–8 skill Pro QA critics burned excessive tokens | Locked `camera.pitch: 0` across all 7 new FX families (`fx_{leap,turn,acro,hs_turn,arabian,circle_flair,russian}_v3`), fixed `footFlat`/`handFlat` & 3D floor-top contact in `skeleton.mjs`/`renderer.mjs`, derived exact level-shoulder oblique formula (`tan(pitch)*tan(twist) = sin(roll)` -> `z_y = 0`), upgraded double/triple saltos to 5–7 aerial frames + crisp straight-leg `straddle`/`pike`/`wolf`/`sheep` poses, and standardized unbiased QA critics on `Model: "flash"` with 15–20 skills/critic (`103/103` PASS, `0` err, `0` warn, `skill-review.html` verified) |
 
 

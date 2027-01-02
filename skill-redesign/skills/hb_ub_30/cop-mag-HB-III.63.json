@@ -1,0 +1,258 @@
+{
+  "id": "cop-mag-HB-III.63",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Stoop circle rearward forward through handstand",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR3_063.svg",
+  "extends": "bar_close_circle_v3",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.7,
+      -0.9,
+      0.9,
+      2.7
+    ],
+    "uprightStations": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "barY": 2.35,
+    "floorY": 0.85
+  },
+  "camera": {
+    "yaw": 7,
+    "pitch": 1,
+    "scale": 70
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "adler_f1",
+      "role": "entry",
+      "station": 0,
+      "pos": [
+        -2.42,
+        2.86,
+        0
+      ],
+      "pitch": -148,
+      "twist": 0,
+      "arch": -14,
+      "headTilt": 10,
+      "lSh": [
+        228,
+        10,
+        0
+      ],
+      "rSh": [
+        228,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        116,
+        0,
+        0
+      ],
+      "rHip": [
+        116,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.76,
+        0.65,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s0.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s0.highBar"
+      },
+      "gripHalfGap": 0.085
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "adler_f2",
+      "role": "setup",
+      "station": 1,
+      "pos": [
+        -0.72,
+        2.02,
+        0
+      ],
+      "pitch": -136,
+      "twist": 0,
+      "arch": -28,
+      "headTilt": -10,
+      "lSh": [
+        224,
+        10,
+        0
+      ],
+      "rSh": [
+        224,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        152,
+        0,
+        0
+      ],
+      "rHip": [
+        152,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.46,
+        -0.89,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s1.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s1.highBar"
+      },
+      "gripHalfGap": 0.085
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "adler_f3",
+      "role": "core",
+      "station": 2,
+      "counterRotationRelease": true,
+      "pos": [
+        0.58,
+        2.46,
+        0
+      ],
+      "pitch": -92,
+      "twist": 0,
+      "arch": -18,
+      "headTilt": -4,
+      "lSh": [
+        28,
+        10,
+        0
+      ],
+      "rSh": [
+        28,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        148,
+        0,
+        0
+      ],
+      "rHip": [
+        148,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.95,
+        -0.18,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s2.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s2.highBar"
+      },
+      "gripHalfGap": 0.095
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "adler_f4",
+      "role": "exit",
+      "station": 3,
+      "counterRotationRelease": true,
+      "pos": [
+        2.4,
+        3.16,
+        0
+      ],
+      "pitch": -166,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [
+        170,
+        6,
+        0
+      ],
+      "rSh": [
+        170,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        56,
+        0,
+        0
+      ],
+      "rHip": [
+        56,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": [
+        -0.26,
+        0.96,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s3.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s3.highBar"
+      },
+      "gripHalfGap": 0.085
+    }
+  ],
+  "arrows": [
+    {
+      "id": "adler_dir",
+      "type": "swingArc",
+      "pivot": "s1.highBar",
+      "radius": 1.06,
+      "startDeg": -34,
+      "endDeg": -124
+    }
+  ]
+}

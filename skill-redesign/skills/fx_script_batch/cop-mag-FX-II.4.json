@@ -1,0 +1,351 @@
+{
+  "id": "cop-mag-FX-II.4",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Handspring salto forward tucked",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR2_004.svg",
+  "extends": "fx_salto_fwd_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -4.7,
+    "xEnd": 4.9,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 54
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "j4_hs0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -4.15,
+        0.82,
+        0
+      ],
+      "pitch": 14,
+      "twist": 0,
+      "arch": 6,
+      "lSh": [
+        164,
+        8,
+        0
+      ],
+      "rSh": [
+        164,
+        8,
+        0
+      ],
+      "lElb": 4,
+      "rElb": 4,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        -34,
+        0,
+        0
+      ],
+      "lKnee": 28,
+      "rKnee": 6,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -4.15,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "j4_hs1",
+      "role": "core",
+      "emphasis": "core",
+      "pose": "handstand",
+      "pos": [
+        -2.8,
+        1,
+        0
+      ],
+      "pitch": 184,
+      "twist": 0,
+      "arch": 14,
+      "headTilt": 22,
+      "lSh": [
+        176,
+        3,
+        0
+      ],
+      "rSh": [
+        176,
+        3,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "lHandFlat": true,
+      "rHandFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            -2.8,
+            0,
+            -0.04
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -2.8,
+            0,
+            0.04
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "j4_to",
+      "role": "setup",
+      "emphasis": "setup",
+      "pose": "takeoff_front",
+      "pos": [
+        -1.6,
+        0.88,
+        0
+      ],
+      "pitch": 374,
+      "twist": 0,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          -1.6,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "j4_fl",
+      "startPos": [
+        -1.1,
+        1.16,
+        0
+      ],
+      "endPos": [
+        3.73,
+        1.04,
+        0
+      ],
+      "apexY": 2.68,
+      "direction": "CW",
+      "startPitch": 388,
+      "somersaultDeg": 326,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "twistStartT": 0.24,
+      "twistEndT": 0.92,
+      "tValues": [
+        0.22,
+        0.54,
+        0.86
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.22,
+          "arch": -8,
+          "lSh": [
+            134,
+            10,
+            0
+          ],
+          "rSh": [
+            134,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            36,
+            0,
+            0
+          ],
+          "rHip": [
+            36,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.54,
+          "pose": "tuck",
+          "arch": -34,
+          "lSh": [
+            62,
+            10,
+            0
+          ],
+          "rSh": [
+            62,
+            10,
+            0
+          ],
+          "lElb": 86,
+          "rElb": 86,
+          "lHip": [
+            134,
+            0,
+            0
+          ],
+          "rHip": [
+            134,
+            0,
+            0
+          ],
+          "lKnee": 138,
+          "rKnee": 138
+        },
+        {
+          "t": 0.86,
+          "arch": -6,
+          "lSh": [
+            122,
+            12,
+            0
+          ],
+          "rSh": [
+            122,
+            12,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lKnee": 14,
+          "rKnee": 14
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "j4_land",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        4.35,
+        0.86,
+        0
+      ],
+      "pitch": 740,
+      "twist": 0,
+      "arch": -4,
+      "headTilt": 8,
+      "lSh": [
+        104,
+        14,
+        0
+      ],
+      "rSh": [
+        104,
+        14,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        50,
+        0,
+        0
+      ],
+      "rHip": [
+        50,
+        0,
+        0
+      ],
+      "lKnee": 46,
+      "rKnee": 46,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lFootAngle": 97,
+      "rFootAngle": 97,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          4.35,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "j4_rot",
+      "type": "swingArc",
+      "anchor": [
+        1.45,
+        2.38,
+        0
+      ],
+      "radius": 0.68,
+      "startDeg": 122,
+      "endDeg": 58
+    }
+  ]
+}

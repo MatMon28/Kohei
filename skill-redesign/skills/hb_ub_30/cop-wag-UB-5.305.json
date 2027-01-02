@@ -1,0 +1,243 @@
+{
+  "id": "cop-wag-UB-5.305",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Pike sole circle forward in reverse grip to handstand, also with 1/2 turn (180°) to handstand",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_5.305_C.webp",
+  "extends": "bar_close_circle_v3",
+  "rows": [
+    {
+      "id": "sole_fwd_hs",
+      "rig": {
+        "type": "UB",
+        "layout": "single-bar-sequence",
+        "showLowBarContext": true,
+        "stations": [
+          -3.3,
+          -1.85,
+          -0.4,
+          1.05,
+          3.1
+        ],
+        "uprightStations": [
+          0,
+          4
+        ],
+        "lowBarStations": [
+          0,
+          4
+        ],
+        "lowBarOffsetX": -0.68,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 6,
+        "pitch": 1,
+        "scale": 60
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "sole_fwd_hs_sole",
+          "pivot": "highBar",
+          "stations": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "direction": "CCW",
+          "rotation": "forward",
+          "contact": "sole-circle",
+          "releaseFeetOnLast": true,
+          "exactAngles": true,
+          "angles": [
+            -246,
+            -158,
+            -74,
+            42
+          ],
+          "twist": 180,
+          "legsTogether": true,
+          "roles": [
+            "entry",
+            "setup",
+            "core",
+            "setup"
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "sole_fwd_hs_hs",
+          "role": "exit",
+          "station": 4,
+          "pose": "handstand",
+          "pos": [
+            3.1,
+            3.36,
+            0
+          ],
+          "pitch": -180,
+          "twist": 180,
+          "legsTogether": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s4.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s4.highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "sole_fwd_hs_dir",
+          "type": "swingArc",
+          "pivot": "s2.highBar",
+          "radius": 0.96,
+          "startDeg": -156,
+          "endDeg": -24
+        }
+      ]
+    },
+    {
+      "id": "sole_fwd_hs_180",
+      "rig": {
+        "type": "UB",
+        "layout": "single-bar-sequence",
+        "showLowBarContext": true,
+        "stations": [
+          -4,
+          -2.55,
+          -1.1,
+          0.35,
+          2.35,
+          3.65
+        ],
+        "uprightStations": [
+          0,
+          5
+        ],
+        "lowBarStations": [
+          0,
+          5
+        ],
+        "lowBarOffsetX": -0.68,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 6,
+        "pitch": 1,
+        "scale": 54
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "sole_fwd_hs_180_sole",
+          "pivot": "highBar",
+          "stations": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "direction": "CCW",
+          "rotation": "forward",
+          "contact": "sole-circle",
+          "releaseFeetOnLast": true,
+          "exactAngles": true,
+          "angles": [
+            -246,
+            -158,
+            -74,
+            42
+          ],
+          "twist": 180,
+          "legsTogether": true,
+          "roles": [
+            "entry",
+            "setup",
+            "core",
+            "setup"
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "sole_fwd_hs_180_hs_mid",
+          "role": "core",
+          "station": 4,
+          "pose": "handstand",
+          "pos": [
+            2.35,
+            3.36,
+            0
+          ],
+          "pitch": -180,
+          "twist": 270,
+          "activeTwistDeg": 90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s4.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s4.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "sole_fwd_hs_180_hs",
+          "role": "exit",
+          "station": 5,
+          "pose": "handstand",
+          "pos": [
+            3.65,
+            3.36,
+            0
+          ],
+          "pitch": -180,
+          "twist": 360,
+          "activeTwistDeg": 90,
+          "legsTogether": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s5.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s5.highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "sole_fwd_hs_180_dir",
+          "type": "swingArc",
+          "pivot": "s2.highBar",
+          "radius": 0.96,
+          "startDeg": -156,
+          "endDeg": -24
+        },
+        {
+          "id": "sole_fwd_hs_180_tw",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

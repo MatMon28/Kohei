@@ -1,0 +1,660 @@
+{
+  "id": "cop-mag-HB-II.28",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Stalder or free hip circle backward to Tkatchev straddled, also with 1/2 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_028.svg",
+  "extends": "bar_tkatchev_v3",
+  "rows": [
+    {
+      "id": "tk28_stalder_str",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -1.85,
+          3.35
+        ],
+        "uprightStations": [
+          0,
+          1
+        ],
+        "pivotDots": [
+          -0.36,
+          0.56,
+          2.38
+        ],
+        "barY": 2.35,
+        "floorY": 0.85,
+        "uprightDrop": 1.25,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tk28_stalder_str_stalder",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "backward",
+          "direction": "CCW",
+          "contact": "hands",
+          "radius": 0.66,
+          "exactAngles": true,
+          "angles": [
+            -198,
+            -108,
+            -28
+          ],
+          "twist": 0,
+          "legsTogether": false,
+          "allowOverlap": true,
+          "roles": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -24,
+              "headTilt": -10,
+              "legsTogether": false,
+              "lSh": [
+                122,
+                8,
+                0
+              ],
+              "rSh": [
+                122,
+                8,
+                0
+              ],
+              "lElb": 0,
+              "rElb": 0,
+              "lHip": [
+                130,
+                52,
+                14
+              ],
+              "rHip": [
+                130,
+                52,
+                14
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.5,
+              "arch": -28,
+              "headTilt": -10,
+              "legsTogether": false,
+              "lSh": [
+                120,
+                8,
+                0
+              ],
+              "rSh": [
+                120,
+                8,
+                0
+              ],
+              "lElb": 0,
+              "rElb": 0,
+              "lHip": [
+                142,
+                54,
+                14
+              ],
+              "rHip": [
+                142,
+                54,
+                14
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 1,
+              "arch": -12,
+              "headTilt": -2,
+              "legsTogether": false,
+              "lSh": [
+                158,
+                8,
+                0
+              ],
+              "rSh": [
+                158,
+                8,
+                0
+              ],
+              "lElb": 0,
+              "rElb": 0,
+              "lHip": [
+                46,
+                36,
+                8
+              ],
+              "rHip": [
+                46,
+                36,
+                8
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tk28_stalder_str_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.68,
+            2.43,
+            0
+          ],
+          "endPos": [
+            1.88,
+            2.0100000000000002,
+            0
+          ],
+          "apexY": 3.25,
+          "direction": "CW",
+          "startPitch": -104,
+          "somersaultDeg": 174,
+          "startTwist": 0,
+          "twistDeg": 0,
+          "tValues": [
+            0.12,
+            0.46,
+            0.78
+          ],
+          "keyPoses": [
+            {
+              "t": 0.12,
+              "arch": 42,
+              "headTilt": 24,
+              "legsTogether": true,
+              "lSh": [
+                156,
+                10,
+                0
+              ],
+              "rSh": [
+                156,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -26,
+                0,
+                0
+              ],
+              "rHip": [
+                -26,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.46,
+              "arch": -10,
+              "headTilt": 6,
+              "legsTogether": false,
+              "lSh": [
+                64,
+                24,
+                0
+              ],
+              "rSh": [
+                64,
+                24,
+                0
+              ],
+              "lElb": 12,
+              "rElb": 12,
+              "lHip": [
+                92,
+                62,
+                18
+              ],
+              "rHip": [
+                92,
+                62,
+                18
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.78,
+              "arch": -6,
+              "headTilt": 8,
+              "legsTogether": false,
+              "lSh": [
+                118,
+                20,
+                0
+              ],
+              "rSh": [
+                118,
+                20,
+                0
+              ],
+              "lElb": 10,
+              "rElb": 10,
+              "lHip": [
+                68,
+                48,
+                14
+              ],
+              "rHip": [
+                68,
+                48,
+                14
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk28_stalder_str_catch",
+          "role": "exit",
+          "station": 1,
+          "pose": "hang",
+          "pos": [
+            3.35,
+            1.4000000000000001,
+            0
+          ],
+          "pitch": -14,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tk28_stalder_str_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 0.94,
+          "startDeg": -185,
+          "endDeg": -32
+        }
+      ]
+    },
+    {
+      "id": "tk28_freehip_str_half",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -3.45,
+          -2.05,
+          -0.65,
+          3.75
+        ],
+        "uprightStations": [
+          0,
+          3
+        ],
+        "pivotDots": [
+          0.52,
+          1.16,
+          2.82
+        ],
+        "barY": 2.35,
+        "floorY": 0.85,
+        "uprightDrop": 1.25,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 68
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk28_freehip_str_half_fh0",
+          "role": "entry",
+          "station": 0,
+          "pos": [
+            -3.6,
+            2.69,
+            0
+          ],
+          "pitch": 32,
+          "twist": 0,
+          "arch": 2,
+          "headTilt": 10,
+          "legsTogether": true,
+          "lSh": [
+            38,
+            8,
+            0
+          ],
+          "rSh": [
+            38,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            4,
+            0,
+            0
+          ],
+          "rHip": [
+            4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s0.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s0.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk28_freehip_str_half_fh1",
+          "role": "setup",
+          "station": 1,
+          "pos": [
+            -2.05,
+            1.9700000000000002,
+            0
+          ],
+          "pitch": -112,
+          "twist": 0,
+          "arch": -10,
+          "headTilt": 4,
+          "legsTogether": true,
+          "lSh": [
+            132,
+            8,
+            0
+          ],
+          "rSh": [
+            132,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": [
+            -0.38,
+            -0.92,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s1.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s1.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk28_freehip_str_half_fh2",
+          "role": "setup",
+          "station": 2,
+          "counterRotationRelease": true,
+          "pos": [
+            -0.65,
+            2.1,
+            0
+          ],
+          "pitch": -206,
+          "twist": 0,
+          "arch": -6,
+          "headTilt": 6,
+          "legsTogether": true,
+          "lSh": [
+            152,
+            8,
+            0
+          ],
+          "rSh": [
+            152,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            12,
+            0,
+            0
+          ],
+          "rHip": [
+            12,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": [
+            0.58,
+            -0.82,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s2.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s2.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tk28_freehip_str_half_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            0.35,
+            2.43,
+            0
+          ],
+          "endPos": [
+            2.15,
+            2.0100000000000002,
+            0
+          ],
+          "apexY": 3.25,
+          "direction": "CW",
+          "startPitch": -104,
+          "somersaultDeg": 174,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "twistStartT": 0.48,
+          "twistEndT": 0.96,
+          "tValues": [
+            0.12,
+            0.46,
+            0.78
+          ],
+          "keyPoses": [
+            {
+              "t": 0.12,
+              "arch": 42,
+              "headTilt": 24,
+              "legsTogether": true,
+              "lSh": [
+                156,
+                10,
+                0
+              ],
+              "rSh": [
+                156,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -26,
+                0,
+                0
+              ],
+              "rHip": [
+                -26,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.46,
+              "arch": -10,
+              "headTilt": 6,
+              "legsTogether": false,
+              "lSh": [
+                64,
+                24,
+                0
+              ],
+              "rSh": [
+                64,
+                24,
+                0
+              ],
+              "lElb": 12,
+              "rElb": 12,
+              "lHip": [
+                92,
+                62,
+                18
+              ],
+              "rHip": [
+                92,
+                62,
+                18
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.78,
+              "arch": 4,
+              "headTilt": 10,
+              "legsTogether": true,
+              "lSh": [
+                154,
+                14,
+                0
+              ],
+              "rSh": [
+                154,
+                14,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk28_freehip_str_half_catch",
+          "role": "exit",
+          "station": 3,
+          "pose": "hang",
+          "pos": [
+            3.75,
+            1.4000000000000001,
+            0
+          ],
+          "pitch": 14,
+          "twist": 180,
+          "legsTogether": true,
+          "straightArms": "down",
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tk28_freehip_str_half_dir",
+          "type": "swingArc",
+          "pivot": "s1.highBar",
+          "radius": 1.04,
+          "startDeg": -162,
+          "endDeg": -42
+        },
+        {
+          "id": "tk28_freehip_str_half_tw",
+          "type": "twistArrow",
+          "phase": 5,
+          "t": -0.55,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.38,
+          "aspect": 0.34,
+          "sweepDeg": 250,
+          "strokeWidth": 2,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

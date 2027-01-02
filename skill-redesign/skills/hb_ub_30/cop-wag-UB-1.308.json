@@ -1,0 +1,331 @@
+{
+  "id": "cop-wag-UB-1.308",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Round-off in front of LB – flight backward over LB with legs together or straddled to hang on HB",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_1.308_C.webp",
+  "extends": "ub_mount_v3",
+  "rig": {
+    "type": "UB",
+    "floorLeftX": -6.25,
+    "springboardX": -0.95,
+    "lowBarX": 0.45,
+    "highBarX": 2.75,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 1,
+    "scale": 46
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ro_lunge",
+      "role": "entry",
+      "pos": [
+        -6.15,
+        0.88,
+        0
+      ],
+      "pitch": 42,
+      "twist": 0,
+      "arch": 4,
+      "headTilt": 8,
+      "lSh": [
+        168,
+        8,
+        0
+      ],
+      "rSh": [
+        168,
+        8,
+        0
+      ],
+      "lElb": 4,
+      "rElb": 4,
+      "lHip": [
+        46,
+        0,
+        0
+      ],
+      "rHip": [
+        -36,
+        0,
+        0
+      ],
+      "lKnee": 24,
+      "rKnee": 0,
+      "legsTogether": false,
+      "allowBentLegs": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lFootAngle": 94,
+      "rFootAngle": 94,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -6.05,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ro_reach",
+      "role": "setup",
+      "pos": [
+        -3.95,
+        0.88,
+        0
+      ],
+      "pitch": 138,
+      "twist": 90,
+      "activeTwistDeg": 90,
+      "arch": 4,
+      "headTilt": 10,
+      "lSh": [
+        172,
+        8,
+        0
+      ],
+      "rSh": [
+        172,
+        8,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        22,
+        10,
+        0
+      ],
+      "rHip": [
+        -24,
+        10,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "handFlat": true,
+      "straightArms": "up",
+      "anchor": {
+        "joint": "handsMid",
+        "to": [
+          -3.75,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ro_hs",
+      "role": "setup",
+      "pos": [
+        -2.35,
+        0.96,
+        0
+      ],
+      "pitch": -172,
+      "twist": 180,
+      "activeTwistDeg": 90,
+      "arch": 6,
+      "headTilt": 12,
+      "lSh": [
+        176,
+        6,
+        0
+      ],
+      "rSh": [
+        176,
+        6,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -12,
+        10,
+        0
+      ],
+      "rHip": [
+        14,
+        10,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "handFlat": true,
+      "anchor": {
+        "joint": "handsMid",
+        "to": [
+          -2.35,
+          0,
+          0
+        ]
+      },
+      "pins": {
+        "lHand": {
+          "pos": [
+            -2.35,
+            0,
+            0.09
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            -2.35,
+            0,
+            -0.09
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ro_takeoff",
+      "role": "setup",
+      "pos": [
+        -1.03,
+        1.14,
+        0
+      ],
+      "pitch": 14,
+      "twist": 180,
+      "arch": 12,
+      "headTilt": 10,
+      "lSh": [
+        168,
+        8,
+        0
+      ],
+      "rSh": [
+        168,
+        8,
+        0
+      ],
+      "lElb": 4,
+      "rElb": 4,
+      "lHip": [
+        14,
+        0,
+        0
+      ],
+      "rHip": [
+        14,
+        0,
+        0
+      ],
+      "lKnee": 16,
+      "rKnee": 16,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lFootAngle": 94,
+      "rFootAngle": 94,
+      "anchor": {
+        "joint": "feetMid",
+        "to": "springboard"
+      }
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "ro_bwd_fl",
+      "startPos": [
+        -0.35,
+        1.96,
+        0
+      ],
+      "endPos": [
+        2.45,
+        2.38,
+        0
+      ],
+      "apexY": 3.06,
+      "direction": "CW",
+      "startPitch": 46,
+      "somersaultDeg": 48,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "tValues": [
+        0.48
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.48,
+          "arch": 34,
+          "headTilt": 20,
+          "lSh": [
+            164,
+            10,
+            0
+          ],
+          "rSh": [
+            164,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -24,
+            0,
+            0
+          ],
+          "rHip": [
+            -24,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ro_catch",
+      "role": "exit",
+      "pose": "hang",
+      "pos": [
+        2.75,
+        1.54,
+        0
+      ],
+      "pitch": 18,
+      "twist": 180,
+      "legsTogether": true,
+      "straightArms": "down",
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": []
+}

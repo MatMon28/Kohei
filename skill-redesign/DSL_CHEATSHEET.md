@@ -95,7 +95,7 @@ Stateless authoring reference for Spec Authors. Always emit valid JSON matching 
   - `orbitArrow` (only if in CoP): `{ type: "orbitArrow", layer: "back", station: 2, center: "pommelMid", offset: [0,0.28,0], rx: 0.94, rz: 0.48, startDeg: 195, endDeg: 505 }`
   - `twistArrow`: `{ type: "twistArrow", phase: 3, turns: "½"|"1/1"|"3/2"|"2/1", dir: 1|-1, radius: 0.25, labelOffset: "auto" }`
   - `holdBadge`: `{ type: "holdBadge", phase: 4, text: "2s", offset: [0, -0.45, 0] }`
-- **Multi-row variations:** use `"rows": [ { id, rig, camera, segments, arrows }, ... ]` matching `ReferenceFactSheet.variationRows.length` exactly.
+- **Multi-row variations vs. wrapped continuation sequences:** use `"rows": [ { id, rig, camera, segments, arrows }, ... ]` matching `ReferenceFactSheet.variationRows.length` exactly. For independent variations keep the default centered stack; when multiple rows depict **one continuous wrapped sequence** (e.g., long PH travels/spindles), set `"layout": { "rowFlow": "continuation", "rowGapPx": 24 }` to left-align rows and draw dashed return-flow connectors from the right end of row `r` to the left start of row `r + 1`.
 
 ## 6. Reusable Families (`extends`)
 - **v3 Base Families (23 verified straight-arm, clutter-free templates):**
@@ -103,7 +103,7 @@ Stateless authoring reference for Spec Authors. Always emit valid JSON matching 
   - PH: `ph_scissor_v3`, `ph_cross_circle_v3`, `ph_travel_v3`
   - SR: `sr_static_support_v3`, `sr_lever_hold_v3`, `sr_uprise_v3`
   - VT: `vt_handspring_v3`, `vt_tsukahara_v3`, `vt_yurchenko_v3`
-  - PB: `pb_support_hold_v3`, `pb_swing_hs_v3`, `pb_upper_arm_v3`
+  - PB: `pb_support_hold_v3`, `pb_swing_hs_v3`, `pb_upper_arm_v3`, `pb_dismount_side_v3`, `pb_dismount_hang_v3`, `pb_support_salto_v3`, `pb_giant_v3`, `pb_felge_v3`, `pb_uprise_v3`
   - HB: `hb_giant_v3`, `hb_dismount_v3`
   - UB: `ub_cast_hs_v3`, `ub_sole_circle_v3`, `ub_flyaway_v3`
   - BB: `bb_leap_v3`, `bb_turn_v3`, `bb_acro_v3`

@@ -1,0 +1,111 @@
+{
+  "id": "cop-mag-FX-I.3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "V-sit with legs horizontal (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_003.svg",
+  "isStatic": true,
+  "extends": "fx_hold_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -1.15,
+    "xEnd": 1.15,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 6,
+    "pitch": 0,
+    "scale": 112
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "manna_hold",
+      "role": "hold",
+      "emphasis": "static",
+      "pose": "manna",
+      "pos": [
+        0,
+        0.56,
+        0
+      ],
+      "pitch": -102,
+      "twist": 0,
+      "arch": 6,
+      "headTilt": 24,
+      "lSh": [
+        -100,
+        10,
+        0
+      ],
+      "rSh": [
+        -100,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        168,
+        0,
+        0
+      ],
+      "rHip": [
+        168,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "handFlat": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "pos": [
+            0,
+            0,
+            -0.14
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        },
+        "rHand": {
+          "pos": [
+            0,
+            0,
+            0.14
+          ],
+          "flat": true,
+          "surfaceNormal": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold_0",
+      "type": "holdBadge",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.24,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

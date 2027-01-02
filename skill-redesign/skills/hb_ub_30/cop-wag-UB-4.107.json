@@ -1,0 +1,299 @@
+{
+  "id": "cop-wag-UB-4.107",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Rear support – seat (pike) circle backward to rear support",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_4.107_A.webp",
+  "extends": "bar_close_circle_v3",
+  "rig": {
+    "type": "UB",
+    "layout": "single-bar-sequence",
+    "showLowBarContext": true,
+    "stations": [
+      -3,
+      -1.5,
+      -0.1,
+      1.3,
+      3
+    ],
+    "uprightStations": [
+      0,
+      4
+    ],
+    "lowBarStations": [
+      0,
+      4
+    ],
+    "lowBarOffsetX": -0.68,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 7,
+    "pitch": 1,
+    "scale": 68
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "seat_start",
+      "role": "entry",
+      "station": 0,
+      "pos": [
+        -2.92,
+        2.58,
+        0
+      ],
+      "pitch": -12,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 8,
+      "legsTogether": true,
+      "lSh": [
+        -8,
+        10,
+        0
+      ],
+      "rSh": [
+        -8,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        16,
+        0,
+        0
+      ],
+      "rHip": [
+        16,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s0.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s0.highBar"
+      },
+      "gripHalfGap": 0.11
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "seat_lift",
+      "role": "setup",
+      "station": 1,
+      "pos": [
+        -1.4,
+        2.58,
+        0
+      ],
+      "pitch": -16,
+      "twist": 0,
+      "arch": -10,
+      "headTilt": 6,
+      "legsTogether": true,
+      "lSh": [
+        -14,
+        10,
+        0
+      ],
+      "rSh": [
+        -14,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        120,
+        0,
+        0
+      ],
+      "rHip": [
+        120,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s1.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s1.highBar"
+      },
+      "gripHalfGap": 0.11
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "seat_under",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.08,
+        1.94,
+        0
+      ],
+      "pitch": -90,
+      "twist": 0,
+      "arch": -16,
+      "headTilt": -6,
+      "legsTogether": true,
+      "lSh": [
+        92,
+        8,
+        0
+      ],
+      "rSh": [
+        92,
+        8,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        152,
+        0,
+        0
+      ],
+      "rHip": [
+        152,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "down",
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s2.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s2.highBar"
+      },
+      "gripHalfGap": 0.1
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "seat_rise",
+      "role": "setup",
+      "station": 3,
+      "pos": [
+        1.56,
+        2.58,
+        0
+      ],
+      "pitch": -264,
+      "twist": 0,
+      "arch": -8,
+      "headTilt": 14,
+      "legsTogether": true,
+      "lSh": [
+        16,
+        10,
+        0
+      ],
+      "rSh": [
+        16,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        78,
+        0,
+        0
+      ],
+      "rHip": [
+        78,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": [
+        0.96,
+        0.28,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s3.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s3.highBar"
+      },
+      "gripHalfGap": 0.1
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "seat_exit",
+      "role": "exit",
+      "station": 4,
+      "pos": [
+        3.08,
+        2.58,
+        0
+      ],
+      "pitch": -372,
+      "twist": 0,
+      "arch": 2,
+      "headTilt": 8,
+      "legsTogether": true,
+      "lSh": [
+        -8,
+        10,
+        0
+      ],
+      "rSh": [
+        -8,
+        10,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        16,
+        0,
+        0
+      ],
+      "rHip": [
+        16,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "straightArms": "up",
+      "anchor": {
+        "joint": "handsMid",
+        "to": "s4.highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "s4.highBar"
+      },
+      "gripHalfGap": 0.11
+    }
+  ],
+  "arrows": [
+    {
+      "id": "seat_dir",
+      "type": "swingArc",
+      "pivot": "s2.highBar",
+      "radius": 0.9,
+      "startDeg": -152,
+      "endDeg": -28
+    }
+  ]
+}

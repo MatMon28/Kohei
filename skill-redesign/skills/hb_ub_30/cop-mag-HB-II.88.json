@@ -1,0 +1,9 @@
+{
+  "id": "cop-mag-HB-II.88",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Double salto backward tucked over the bar",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_088.svg",
+  "extends": "hb_overbar_release_v3"
+}

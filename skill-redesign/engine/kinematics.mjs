@@ -2491,18 +2491,20 @@ export function evaluateSegments(segments = [], context = {}) {
  * Stacks multiple independently rendered variation rows (e.g. Top Row = PH Circle, Bottom Row = PH Flair)
  * cleanly inside ONE unified tight-framed SVG with aligned horizontal centering and zero row collisions.
  */
-export function composeRenderedRows(rowResults, { rowGapPx = 10, paddingPx = 14, minViewHeight = 160 } = {}) {
+export function composeRenderedRows(
+  rowResults,
+  { rowGapPx = 10, paddingPx = 14, minViewHeight = 160, align = 'center', sidePadPx = 0 } = {},
+) {
   const positioned = [];
   let cursorY = 0;
 
-  // Align all rows around x = 0 horizontally so symmetric multi-variation stacks feel balanced
+  // Center-align independent multi-variation stacks, or left-align wrapped continuation rows
   for (let r = 0; r < rowResults.length; r += 1) {
     const row = rowResults[r];
     const b = row.bounds;
     const w = b.maxX - b.minX;
     const h = b.maxY - b.minY;
-    const centerX = (b.minX + b.maxX) * 0.5;
-    const dx = -centerX;
+    const dx = align === 'left' ? -b.minX : -(b.minX + b.maxX) * 0.5;
     const dy = cursorY - b.minY;
 
     positioned.push({
@@ -2537,9 +2539,9 @@ export function composeRenderedRows(rowResults, { rowGapPx = 10, paddingPx = 14,
     minX = -100; minY = -100; maxX = 100; maxY = 100;
   }
 
-  const vbX = Math.floor(minX - paddingPx);
+  const vbX = Math.floor(minX - paddingPx - sidePadPx);
   const vbY = Math.floor(minY - paddingPx);
-  const vbW = Math.ceil(maxX - minX + paddingPx * 2);
+  const vbW = Math.ceil(maxX - minX + (paddingPx + sidePadPx) * 2);
   const rawH = Math.ceil(maxY - minY + paddingPx * 2);
   const vbH = Math.max(minViewHeight, rawH);
   const extraY = vbH > rawH ? Math.floor((vbH - rawH) / 2) : 0;

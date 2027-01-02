@@ -1,0 +1,9 @@
+{
+  "id": "cop-wag-UB-3.404",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Hang on HB, facing LB – swing forward, salto backward stretched between bars to clear support on LB",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_3.404_D.webp",
+  "extends": "ub_bar_transition_v3"
+}

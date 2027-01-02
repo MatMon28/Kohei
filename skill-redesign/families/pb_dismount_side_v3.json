@@ -1,0 +1,75 @@
+{
+  "id": "pb_dismount_side_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "rig": {
+    "type": "PB",
+    "xStart": -2.55,
+    "xEnd": 5.35,
+    "railY": 1.66,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [-1.95, -0.95, 0.05],
+    "floorY": 0
+  },
+  "camera": { "yaw": 14, "pitch": 8, "scale": 68 },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "ds_sw",
+      "mode": "support",
+      "stations": [0, 1, 2],
+      "pitches": [118, 12, -56],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": ["entry", "setup", "core"]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "ds_fl",
+      "startPos": [0.85, 2.42, 0.45],
+      "endPos": [4.15, 1.02, 1.2],
+      "apexY": 3.42,
+      "direction": "CCW",
+      "startPitch": -64,
+      "somersaultDeg": -278,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [0.22, 0.54, 0.84],
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0.22, "arch": -22, "headTilt": -10, "lSh": [108, 12, 0], "rSh": [108, 12, 0], "lElb": 8, "rElb": 8, "lHip": [112, 0, 0], "rHip": [112, 0, 0], "lKnee": 0, "rKnee": 0 },
+        { "t": 0.54, "arch": -24, "headTilt": -12, "lSh": [98, 12, 0], "rSh": [98, 12, 0], "lElb": 8, "rElb": 8, "lHip": [118, 0, 0], "rHip": [118, 0, 0], "lKnee": 0, "rKnee": 0 },
+        { "t": 0.84, "arch": -6, "headTilt": 6, "lSh": [122, 14, 0], "rSh": [122, 14, 0], "lElb": 8, "rElb": 8, "lHip": [28, 0, 0], "rHip": [28, 0, 0], "lKnee": 0, "rKnee": 0 }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ds_land",
+      "role": "exit",
+      "pose": "landing",
+      "pos": [4.75, 0.86, 1.2],
+      "pitch": -340,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 10,
+      "lSh": [102, 14, 0],
+      "rSh": [102, 14, 0],
+      "lHip": [50, 0, 0],
+      "rHip": [50, 0, 0],
+      "lKnee": 46,
+      "rKnee": 46,
+      "legsTogether": true,
+      "lFootFlat": false,
+      "rFootFlat": false,
+      "lFootAngle": 97,
+      "rFootAngle": 97,
+      "allowBentLegs": true,
+      "anchor": { "joint": "feetMid", "to": [4.75, 0.04, 1.2] }
+    }
+  ],
+  "arrows": [
+    { "id": "ds_dir", "type": "swingArc", "pivot": [-0.95, 1.66, 0], "radius": 0.86, "startDeg": -146, "endDeg": -34 }
+  ]
+}

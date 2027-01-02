@@ -1,0 +1,582 @@
+{
+  "id": "cop-mag-HB-II.21",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Swing forward and vault backward piked to hang, also with 1/2 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_021.svg",
+  "extends": "bar_tkatchev_v3",
+  "rows": [
+    {
+      "id": "tk21_pike",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -1.85,
+          2.65
+        ],
+        "uprightStations": [
+          0,
+          1
+        ],
+        "pivotDots": [
+          -0.36,
+          0.6,
+          1.52
+        ],
+        "barY": 2.35,
+        "floorY": 0.85,
+        "uprightDrop": 1.25,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tk21_pike_tap",
+          "station": 0,
+          "pivot": "highBar",
+          "direction": "CCW",
+          "exactAngles": true,
+          "angles": [
+            -146,
+            -90,
+            -34
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "allowOverlap": true,
+          "roles": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 10,
+              "headTilt": 6,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                -8,
+                0,
+                0
+              ],
+              "rHip": [
+                -8,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": -8,
+              "headTilt": 4,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -18,
+              "headTilt": -6,
+              "lSh": [
+                166,
+                8,
+                0
+              ],
+              "rSh": [
+                166,
+                8,
+                0
+              ],
+              "lHip": [
+                22,
+                0,
+                0
+              ],
+              "rHip": [
+                22,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tk21_pike_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.68,
+            2.43,
+            0
+          ],
+          "endPos": [
+            2.07,
+            2.0100000000000002,
+            0
+          ],
+          "apexY": 3.25,
+          "direction": "CW",
+          "startPitch": -104,
+          "somersaultDeg": 174,
+          "startTwist": 0,
+          "twistDeg": 0,
+          "tValues": [
+            0.12,
+            0.46,
+            0.78
+          ],
+          "keyPoses": [
+            {
+              "t": 0.12,
+              "arch": 42,
+              "headTilt": 24,
+              "legsTogether": true,
+              "lSh": [
+                156,
+                10,
+                0
+              ],
+              "rSh": [
+                156,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -26,
+                0,
+                0
+              ],
+              "rHip": [
+                -26,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.46,
+              "arch": -18,
+              "headTilt": 4,
+              "legsTogether": true,
+              "lSh": [
+                66,
+                16,
+                0
+              ],
+              "rSh": [
+                66,
+                16,
+                0
+              ],
+              "lElb": 10,
+              "rElb": 10,
+              "lHip": [
+                116,
+                0,
+                0
+              ],
+              "rHip": [
+                116,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.78,
+              "arch": -8,
+              "headTilt": 8,
+              "legsTogether": true,
+              "lSh": [
+                124,
+                14,
+                0
+              ],
+              "rSh": [
+                124,
+                14,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                74,
+                0,
+                0
+              ],
+              "rHip": [
+                74,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk21_pike_catch",
+          "role": "exit",
+          "station": 1,
+          "pose": "hang",
+          "pos": [
+            2.65,
+            1.4000000000000001,
+            0
+          ],
+          "pitch": -14,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tk21_pike_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 1.18,
+          "startDeg": -150,
+          "endDeg": -30
+        }
+      ]
+    },
+    {
+      "id": "tk21_pike_half",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -1.85,
+          2.65
+        ],
+        "uprightStations": [
+          0,
+          1
+        ],
+        "pivotDots": [
+          -0.36,
+          0.6,
+          1.52
+        ],
+        "barY": 2.35,
+        "floorY": 0.85,
+        "uprightDrop": 1.25,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 80
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "tk21_pike_half_tap",
+          "station": 0,
+          "pivot": "highBar",
+          "direction": "CCW",
+          "exactAngles": true,
+          "angles": [
+            -146,
+            -90,
+            -34
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "allowOverlap": true,
+          "roles": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 10,
+              "headTilt": 6,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                -8,
+                0,
+                0
+              ],
+              "rHip": [
+                -8,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": -8,
+              "headTilt": 4,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -18,
+              "headTilt": -6,
+              "lSh": [
+                166,
+                8,
+                0
+              ],
+              "rSh": [
+                166,
+                8,
+                0
+              ],
+              "lHip": [
+                22,
+                0,
+                0
+              ],
+              "rHip": [
+                22,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tk21_pike_half_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.68,
+            2.43,
+            0
+          ],
+          "endPos": [
+            2.07,
+            2.0100000000000002,
+            0
+          ],
+          "apexY": 3.25,
+          "direction": "CW",
+          "startPitch": -104,
+          "somersaultDeg": 174,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "twistStartT": 0.48,
+          "twistEndT": 0.96,
+          "tValues": [
+            0.12,
+            0.46,
+            0.78
+          ],
+          "keyPoses": [
+            {
+              "t": 0.12,
+              "arch": 42,
+              "headTilt": 24,
+              "legsTogether": true,
+              "lSh": [
+                156,
+                10,
+                0
+              ],
+              "rSh": [
+                156,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -26,
+                0,
+                0
+              ],
+              "rHip": [
+                -26,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.46,
+              "arch": -18,
+              "headTilt": 4,
+              "legsTogether": true,
+              "lSh": [
+                66,
+                16,
+                0
+              ],
+              "rSh": [
+                66,
+                16,
+                0
+              ],
+              "lElb": 10,
+              "rElb": 10,
+              "lHip": [
+                116,
+                0,
+                0
+              ],
+              "rHip": [
+                116,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.78,
+              "arch": 4,
+              "headTilt": 10,
+              "legsTogether": true,
+              "lSh": [
+                154,
+                14,
+                0
+              ],
+              "rSh": [
+                154,
+                14,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                12,
+                0,
+                0
+              ],
+              "rHip": [
+                12,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tk21_pike_half_catch",
+          "role": "exit",
+          "station": 1,
+          "pose": "hang",
+          "pos": [
+            2.65,
+            1.4000000000000001,
+            0
+          ],
+          "pitch": 14,
+          "twist": 180,
+          "legsTogether": true,
+          "straightArms": "down",
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tk21_pike_half_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 1.18,
+          "startDeg": -150,
+          "endDeg": -30
+        },
+        {
+          "id": "tk21_pike_half_tw",
+          "type": "twistArrow",
+          "phase": 5,
+          "t": -0.55,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.38,
+          "aspect": 0.34,
+          "sweepDeg": 250,
+          "strokeWidth": 2,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

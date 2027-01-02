@@ -1,0 +1,484 @@
+{
+  "id": "cop-wag-UB-1.206",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Free straddle jump over LB to hang on HB; also hecht jump (legs together) with hand repulsion over LB to hang on HB",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_1.206_B.webp",
+  "extends": "ub_mount_v3",
+  "rows": [
+    {
+      "id": "straddle_jump_over_lb",
+      "rig": {
+        "type": "UB",
+        "springboardX": -1.15,
+        "lowBarX": 0.35,
+        "highBarX": 2.65,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 1,
+        "scale": 64
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206_run",
+          "role": "entry",
+          "pos": [
+            -2.45,
+            0.92,
+            0
+          ],
+          "pitch": 14,
+          "twist": 0,
+          "arch": 4,
+          "headTilt": 8,
+          "lSh": [
+            54,
+            12,
+            0
+          ],
+          "rSh": [
+            -38,
+            12,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            28,
+            0,
+            0
+          ],
+          "rHip": [
+            -24,
+            0,
+            0
+          ],
+          "lKnee": 18,
+          "rKnee": 22,
+          "legsTogether": false,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 94,
+          "rFootAngle": 94,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -2.45,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206_to",
+          "role": "setup",
+          "pos": [
+            -1.23,
+            1.12,
+            0
+          ],
+          "pitch": 12,
+          "twist": 0,
+          "arch": 8,
+          "headTilt": 10,
+          "lSh": [
+            158,
+            10,
+            0
+          ],
+          "rSh": [
+            158,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 18,
+          "rKnee": 18,
+          "legsTogether": true,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 94,
+          "rFootAngle": 94,
+          "anchor": {
+            "joint": "feetMid",
+            "to": "springboard"
+          }
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "mt206_fl",
+          "startPos": [
+            -0.95,
+            1.54,
+            0
+          ],
+          "endPos": [
+            2.25,
+            2.08,
+            0
+          ],
+          "apexY": 2.86,
+          "direction": "CW",
+          "startPitch": 18,
+          "somersaultDeg": 42,
+          "startTwist": 0,
+          "twistDeg": 0,
+          "tValues": [
+            0.32,
+            0.72
+          ],
+          "keyPoses": [
+            {
+              "t": 0.32,
+              "arch": -14,
+              "headTilt": 4,
+              "legsTogether": false,
+              "lSh": [
+                76,
+                22,
+                0
+              ],
+              "rSh": [
+                76,
+                22,
+                0
+              ],
+              "lElb": 10,
+              "rElb": 10,
+              "lHip": [
+                96,
+                62,
+                16
+              ],
+              "rHip": [
+                96,
+                62,
+                16
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.72,
+              "arch": 8,
+              "headTilt": 10,
+              "legsTogether": true,
+              "lSh": [
+                158,
+                10,
+                0
+              ],
+              "rSh": [
+                158,
+                10,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206_catch",
+          "role": "exit",
+          "pose": "hang",
+          "pos": [
+            2.65,
+            1.54,
+            0
+          ],
+          "pitch": 16,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "highBar"
+          }
+        }
+      ],
+      "arrows": []
+    },
+    {
+      "id": "hecht_repulsion_over_lb",
+      "rig": {
+        "type": "UB",
+        "springboardX": -1.15,
+        "lowBarX": 0.35,
+        "highBarX": 2.65,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 1,
+        "scale": 64
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206b_run",
+          "role": "entry",
+          "pos": [
+            -2.45,
+            0.92,
+            0
+          ],
+          "pitch": 14,
+          "twist": 0,
+          "arch": 4,
+          "headTilt": 8,
+          "lSh": [
+            54,
+            12,
+            0
+          ],
+          "rSh": [
+            -38,
+            12,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            28,
+            0,
+            0
+          ],
+          "rHip": [
+            -24,
+            0,
+            0
+          ],
+          "lKnee": 18,
+          "rKnee": 22,
+          "legsTogether": false,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 94,
+          "rFootAngle": 94,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -2.45,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206b_to",
+          "role": "setup",
+          "pos": [
+            -1.23,
+            1.12,
+            0
+          ],
+          "pitch": 16,
+          "twist": 0,
+          "arch": 8,
+          "headTilt": 10,
+          "lSh": [
+            152,
+            10,
+            0
+          ],
+          "rSh": [
+            152,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 18,
+          "rKnee": 18,
+          "legsTogether": true,
+          "allowBentLegs": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 94,
+          "rFootAngle": 94,
+          "anchor": {
+            "joint": "feetMid",
+            "to": "springboard"
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206b_repulse",
+          "role": "core",
+          "pos": [
+            0.05,
+            2.22,
+            0
+          ],
+          "pitch": 112,
+          "twist": 0,
+          "arch": 12,
+          "headTilt": 14,
+          "lSh": [
+            128,
+            8,
+            0
+          ],
+          "rSh": [
+            128,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            -10,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "lowBar"
+          },
+          "autoBarGrip": {
+            "anchor": "lowBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "mt206b_fl",
+          "startPos": [
+            0.65,
+            2.42,
+            0
+          ],
+          "endPos": [
+            2.35,
+            2.08,
+            0
+          ],
+          "apexY": 2.9,
+          "direction": "CCW",
+          "startPitch": 88,
+          "somersaultDeg": -66,
+          "startTwist": 0,
+          "twistDeg": 0,
+          "tValues": [
+            0.46
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.46,
+              "arch": 22,
+              "headTilt": 14,
+              "lSh": [
+                158,
+                12,
+                0
+              ],
+              "rSh": [
+                158,
+                12,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                -14,
+                0,
+                0
+              ],
+              "rHip": [
+                -14,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "mt206b_catch",
+          "role": "exit",
+          "pose": "hang",
+          "pos": [
+            2.65,
+            1.54,
+            0
+          ],
+          "pitch": 16,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "highBar"
+          }
+        }
+      ],
+      "arrows": []
+    }
+  ]
+}

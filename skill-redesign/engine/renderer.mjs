@@ -655,31 +655,43 @@ function buildArmShape(arm, props, camera) {
   let tipPt;
   if (arm.handFlat) {
     // Sleek flexed flat palm resting flush ON TOP of the horizontal/angled surface
-    // (runway, vault table, floor, beam) — zero heel bulge dipping below contact plane.
+    // (runway, vault table, floor, beam) — true 3D projection avoids projecting +Z fingers downward into floor!
     const pContact = projectPoint(arm.gripPos, camera);
-    const hVec = sub2(pTip, pContact);
-    const hLen = Math.max(len2(hVec), 0.118 * k);
-    const dirFallback = projectDir(arm.handDir ?? [1, 0, 0], camera);
-    const hDir = len2(hVec) > 2
-      ? norm2(hVec)
-      : norm2({ x: dirFallback.x, y: dirFallback.y }, { x: 1, y: 0 });
     const nProj = projectDir(arm.palmNormal ?? [0, 1, 0], camera);
     const up2 = norm2({ x: nProj.x, y: nProj.y }, { x: 0, y: -1 });
+    const hDir3 = arm.handDir ?? [1, 0, 0];
 
     const palmHalfH = Math.max(0.013 * k, minW * 0.65);
     const heelHalfH = Math.max(0.019 * k, minW * 0.80);
     const fingerHalfH = Math.max(0.010 * k, minW * 0.50);
 
-    const wristHeel = add2(add2(pContact, mul2(up2, heelHalfH)), mul2(hDir, -0.006 * k));
-    const palmMid = add2(add2(pContact, mul2(up2, palmHalfH * 1.12)), mul2(hDir, hLen * 0.40));
-    const fingerMid = add2(add2(pContact, mul2(up2, fingerHalfH * 1.10)), mul2(hDir, hLen * 0.76));
-    tipPt = add2(add2(pContact, mul2(up2, fingerHalfH * 0.55)), mul2(hDir, hLen * 1.04));
+    const pHeel3 = projectPoint(add3(arm.gripPos, scale3(hDir3, -0.006)), camera);
+    const pMid3 = projectPoint(add3(arm.gripPos, scale3(hDir3, 0.048)), camera);
+    const pFing3 = projectPoint(add3(arm.gripPos, scale3(hDir3, 0.092)), camera);
+    const pTip3 = projectPoint(add3(arm.gripPos, scale3(hDir3, 0.124)), camera);
+    const span2 = len2(sub2(pTip3, pContact));
 
-    stations.push(
-      { p: wristHeel, wA: heelHalfH, wB: heelHalfH },
-      { p: palmMid, wA: palmHalfH, wB: palmHalfH },
-      { p: fingerMid, wA: fingerHalfH, wB: fingerHalfH },
-    );
+    if (span2 < 0.042 * k) {
+      // Front/back-pointing flat palm (fingers along ±Z): compact horizontal palm flush ON TOP of pContact
+      const wristHeel = add2(pContact, mul2(up2, heelHalfH));
+      const palmMid = add2(pContact, mul2(up2, palmHalfH * 1.08));
+      stations.push(
+        { p: wristHeel, wA: heelHalfH * 1.05, wB: heelHalfH * 1.05 },
+        { p: palmMid, wA: palmHalfH * 1.12, wB: palmHalfH * 1.12 },
+      );
+      tipPt = add2(pContact, mul2(up2, fingerHalfH * 0.55));
+    } else {
+      const wristHeel = add2(pHeel3, mul2(up2, heelHalfH));
+      const palmMid = add2(pMid3, mul2(up2, palmHalfH * 1.12));
+      const fingerMid = add2(pFing3, mul2(up2, fingerHalfH * 1.10));
+      tipPt = add2(pTip3, mul2(up2, fingerHalfH * 0.55));
+
+      stations.push(
+        { p: wristHeel, wA: heelHalfH, wB: heelHalfH },
+        { p: palmMid, wA: palmHalfH, wB: palmHalfH },
+        { p: fingerMid, wA: fingerHalfH, wB: fingerHalfH },
+      );
+    }
   } else {
     const handVec = sub2(pTip, pWr);
     const handLen = len2(handVec);
@@ -777,21 +789,34 @@ function buildLegShape(leg, props, camera) {
   let tipPt;
 
   if (leg.footFlat) {
-    const footFwd3 = projectDir(leg.footDir, camera);
-    const fDir2 = len2({ x: footFwd3.x, y: footFwd3.y }) > 0.15
-      ? norm2({ x: footFwd3.x, y: footFwd3.y })
-      : antNormal;
-    const soleCenter = pSole;
-    const heelPt = add2(soleCenter, mul2(fDir2, -0.048 * k));
-    const ballPt = add2(soleCenter, mul2(fDir2, 0.105 * k));
-    tipPt = add2(soleCenter, mul2(fDir2, 0.155 * k));
+    // Project true 3D heel / ball / toe points along horizontal leg.footDir, lifted by half sole thickness
+    // so the bottom outline sits flush ON TOP of floorY/beamY (zero toe dip and zero vertical spear in front view).
+    const soleHalfH = Math.max(0.017 * k, minW * 0.72);
+    const heelHalfH = Math.max(0.025 * k, minW * 0.88);
+    const upN = projectDir([0, 1, 0], camera);
+    const up2 = norm2({ x: upN.x, y: upN.y }, { x: 0, y: -1 });
+    const fDir3 = leg.footDir ?? [1, 0, 0];
+    const pHeel = add2(projectPoint(add3(leg.solePos, scale3(fDir3, -0.048)), camera), mul2(up2, heelHalfH));
+    const pMid = add2(projectPoint(add3(leg.solePos, scale3(fDir3, 0.032)), camera), mul2(up2, soleHalfH * 1.15));
+    const pBall = add2(projectPoint(add3(leg.solePos, scale3(fDir3, 0.105)), camera), mul2(up2, soleHalfH * 1.05));
+    const pTip2 = add2(projectPoint(add3(leg.solePos, scale3(fDir3, 0.155)), camera), mul2(up2, soleHalfH * 0.65));
+    const footSpan = len2(sub2(pTip2, pHeel));
 
-    const midFoot = add2(lerpPt(pAnk, soleCenter, 0.68), mul2(fDir2, 0.03 * k));
-    stations.push(
-      { p: lerpPt(pAnk, heelPt, 0.65), wA: Math.max(0.034 * k, minW), wB: Math.max(0.032 * k, minW) },
-      { p: midFoot, wA: Math.max(0.026 * k, minW * 0.92), wB: Math.max(0.026 * k, minW * 0.92) },
-      { p: add2(ballPt, { x: 0, y: -0.014 * k }), wA: Math.max(0.018 * k, minW * 0.72), wB: Math.max(0.017 * k, minW * 0.72) },
-    );
+    if (footSpan < 0.06 * k) {
+      const pFront = add2(pSole, mul2(up2, soleHalfH * 1.12));
+      stations.push(
+        { p: lerpPt(pAnk, pFront, 0.55), wA: Math.max(0.030 * k, minW), wB: Math.max(0.030 * k, minW) },
+        { p: pFront, wA: Math.max(0.033 * k, minW), wB: Math.max(0.033 * k, minW) },
+      );
+      tipPt = add2(pFront, mul2(up2, -soleHalfH * 0.30));
+    } else {
+      stations.push(
+        { p: lerpPt(pAnk, pHeel, 0.72), wA: heelHalfH, wB: heelHalfH },
+        { p: pMid, wA: Math.max(0.024 * k, minW * 0.90), wB: Math.max(0.024 * k, minW * 0.90) },
+        { p: pBall, wA: soleHalfH, wB: soleHalfH },
+      );
+      tipPt = pTip2;
+    }
   } else {
     const footVec = sub2(pToe, pAnk);
     const fLen = Math.max(len2(footVec), 0.165 * k);
@@ -1858,6 +1883,60 @@ function shiftBounds(b, dx, dy) {
   return { minX: b.minX + dx, minY: b.minY + dy, maxX: b.maxX + dx, maxY: b.maxY + dy };
 }
 
+function buildContinuationConnectorsSvg(positioned, styleConfig) {
+  if (positioned.length < 2) return '';
+  const arrowColor = shortInk(styleConfig.colors?.arrow ?? styleConfig.inkColor);
+  const arrowOp = Number((styleConfig.opacity?.arrow ?? 0.72).toFixed(2));
+  const arrowW = Number((styleConfig.strokes?.arrowWidth ?? 1.65).toFixed(2));
+  const arrowDash = styleConfig.strokes?.arrowDash ?? '4.2 3';
+  const f = (n) => Number(n.toFixed(1));
+  const parts = [];
+
+  for (let r = 0; r < positioned.length - 1; r += 1) {
+    const p0 = positioned[r];
+    const p1 = positioned[r + 1];
+    const yMid = (p0.bounds.maxY + p1.bounds.minY) * 0.5;
+    const lastPb = p0.row.phaseBounds?.[p0.row.phaseBounds.length - 1]?.full;
+    const firstPb = p1.row.phaseBounds?.[0]?.full;
+    const rawY0 = lastPb ? ((lastPb.minY + lastPb.maxY) * 0.5 + p0.dy) : ((p0.bounds.minY + p0.bounds.maxY) * 0.5);
+    const rawY1 = firstPb ? ((firstPb.minY + firstPb.maxY) * 0.5 + p1.dy) : ((p1.bounds.minY + p1.bounds.maxY) * 0.5);
+    const y0 = Math.min(rawY0, yMid - 8);
+    const y1 = Math.max(rawY1, yMid + 8);
+
+    const xStart = p0.bounds.maxX + 4;
+    const xOut = p0.bounds.maxX + 14;
+    const xIn = p1.bounds.minX - 14;
+    const xEnd = p1.bounds.minX - 3;
+    const rTop = Math.min(8, Math.max(2, (yMid - y0) * 0.45));
+    const rBot = Math.min(8, Math.max(2, (y1 - yMid) * 0.45));
+
+    const d = [
+      `M${f(xStart)},${f(y0)}`,
+      `L${f(xOut - rTop)},${f(y0)}`,
+      `Q${f(xOut)},${f(y0)} ${f(xOut)},${f(y0 + rTop)}`,
+      `L${f(xOut)},${f(yMid - rTop)}`,
+      `Q${f(xOut)},${f(yMid)} ${f(xOut - rTop)},${f(yMid)}`,
+      `L${f(xIn + rBot)},${f(yMid)}`,
+      `Q${f(xIn)},${f(yMid)} ${f(xIn)},${f(yMid + rBot)}`,
+      `L${f(xIn)},${f(y1 - rBot)}`,
+      `Q${f(xIn)},${f(y1)} ${f(xIn + rBot)},${f(y1)}`,
+      `L${f(xEnd)},${f(y1)}`,
+    ].join(' ');
+
+    const headSize = 6.2;
+    const spread = headSize * 0.56;
+    const headD = `M${f(xEnd - headSize)},${f(y1 - spread)} L${f(xEnd)},${f(y1)} L${f(xEnd - headSize)},${f(y1 + spread)}`;
+
+    parts.push(
+      `<circle cx="${f(xStart)}" cy="${f(y0)}" r="2.2" fill="${arrowColor}" fill-opacity="${arrowOp}"/>`,
+      `<path d="${d}" fill="none" stroke="${arrowColor}" stroke-width="${arrowW}" stroke-opacity="${arrowOp}" stroke-dasharray="${arrowDash}" stroke-linecap="round" stroke-linejoin="round"/>`,
+      `<path d="${headD}" fill="none" stroke="${arrowColor}" stroke-width="${arrowW}" stroke-opacity="${arrowOp}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    );
+  }
+
+  return `<g data-layer="row-connectors">${parts.join('')}</g>`;
+}
+
 /**
  * Main entry point: render a resolved skill spec (single-row or multi-variation MultiRowComposer)
  * to a standalone, tight-framed, .kh-mono-mask-safe SVG string.
@@ -1872,11 +1951,14 @@ export function renderSkillSvg(resolvedSpec, styleConfig) {
     const rowTracks = resolvedSpec.rows.map((rowSpec, rIdx) =>
       renderSingleTrack(rowSpec, styleConfig, pool, rIdx),
     );
+    const isContinuation = resolvedSpec.layout?.rowFlow === 'continuation' && rowTracks.length > 1;
 
     const composed = composeRenderedRows(rowTracks, {
-      rowGapPx: resolvedSpec.layout?.rowGapPx ?? 10,
+      rowGapPx: resolvedSpec.layout?.rowGapPx ?? (isContinuation ? 22 : 10),
       paddingPx: pad,
       minViewHeight: minH,
+      align: isContinuation ? 'left' : 'center',
+      sidePadPx: isContinuation ? 14 : 0,
     });
 
     const rawRowGroups = composed.positioned.map((p) => {
@@ -1892,6 +1974,7 @@ export function renderSkillSvg(resolvedSpec, styleConfig) {
       ].filter(Boolean).join('');
     });
 
+    const connectorsSvg = isContinuation ? buildContinuationConnectorsSvg(composed.positioned, styleConfig) : '';
     const whiteRectDefs = rowTracks.map((t) => t.whiteRectDef);
     const { defsInner, resolved: resolvedRowGroups } = pool.finalize(whiteRectDefs, rawRowGroups);
 
@@ -1902,6 +1985,7 @@ export function renderSkillSvg(resolvedSpec, styleConfig) {
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" width="${vb.width}" height="${vb.height}" data-skill-id="${resolvedSpec.id ?? ''}" data-preset="${styleConfig.preset ?? 'A3'}" data-progression="${progFlag}"${modeAttr} data-rows="${resolvedSpec.rows.length}">`,
       defsInner ? `<defs>${defsInner}</defs>` : '',
       ...resolvedRowGroups,
+      connectorsSvg,
       `</svg>`,
     ].filter(Boolean).join('\n');
 

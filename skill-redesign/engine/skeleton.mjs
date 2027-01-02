@@ -274,7 +274,7 @@ function solveArmFK(shoulderPos, thoraxBasis, side, shSpec, elbDeg, wristSpec, h
     palmNormal = norm3(scale3(foreDir, -1), [0, 1, 0]);
     const rawExt = sub3(upperWorld.x, scale3(palmNormal, dot3(upperWorld.x, palmNormal)));
     const flatFwd = norm3(rawExt, norm3(sub3(scale3(thoraxBasis.x, -1), scale3(palmNormal, dot3(scale3(thoraxBasis.x, -1), palmNormal))), [1, 0, 0]));
-    handDir = norm3(add3(scale3(flatFwd, 0.966), scale3(foreDir, 0.259)));
+    handDir = flatFwd;
     gripPos = add3(wristPos, scale3(foreDir, props.handFlatDrop));
     handTip = add3(gripPos, scale3(handDir, props.handLength * 0.92));
   } else {
@@ -347,10 +347,18 @@ function solveLegFK(hipPos, pelvisBasis, side, hipSpec, kneeDeg, footFlat, footA
     scale3(thighDir, Math.sin(kneeDeg * DEG)),
   ));
 
-  // Foot tip direction: pointed continues shinDir (with slight anterior arch), flat points forward along shinAnterior (or world flat)
+  // Foot tip direction: flat rests horizontally on ground/beam plane (zero bent-knee/front-view floor dip);
+  // pointed continues shinDir (with slight anterior arch).
   let footDir;
   if (footFlat) {
-    footDir = norm3(add3(scale3(shinAnterior, 0.94), scale3(shinDir, 0.25)));
+    const horizFwd = [shinAnterior[0], 0, shinAnterior[2]];
+    const hLen = len3(horizFwd);
+    if (hLen > 0.12) {
+      footDir = scale3(horizFwd, 1 / hLen);
+    } else {
+      const pelFwd = [pelvisBasis.x[0], 0, pelvisBasis.x[2]];
+      footDir = len3(pelFwd) > 0.08 ? norm3(pelFwd) : [1, 0, 0];
+    }
   } else {
     const extraPoint = (footAngle ?? 0) * DEG;
     footDir = norm3(add3(

@@ -1,0 +1,653 @@
+{
+  "id": "cop-mag-PB-IV.40",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Double salto backward tucked with 1/2 turn, or salto backward 1/2 tucked to salto forward tucked",
+  "originalRef": "public/./cop-media/skills/mag/PB/PB_GR4_040.svg",
+  "extends": "pb_dismount_side_v3",
+  "layout": {
+    "rowGapPx": 16,
+    "paddingPx": 10
+  },
+  "rows": [
+    {
+      "id": "iv40_late",
+      "rig": {
+        "type": "PB",
+        "xStart": -2.55,
+        "xEnd": 0.53,
+        "railY": 1.66,
+        "railHalfGap": 0.24,
+        "showUprights": false,
+        "stations": [
+          -1.95,
+          -0.95,
+          0.05
+        ],
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 10,
+        "pitch": 7,
+        "scale": 64
+      },
+      "segments": [
+        {
+          "type": "PbSwingSegment",
+          "id": "iv40_late_sw",
+          "mode": "support",
+          "stations": [
+            0,
+            1,
+            2
+          ],
+          "pitches": [
+            120,
+            4,
+            -52
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "roles": [
+            "entry",
+            "setup",
+            "core"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 0,
+              "headTilt": 10,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": -4,
+              "headTilt": 4,
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -2,
+              "headTilt": 4,
+              "lHip": [
+                32,
+                0,
+                0
+              ],
+              "rHip": [
+                32,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "iv40_late_fl",
+          "startPos": [
+            1.05,
+            2.42,
+            0
+          ],
+          "endPos": [
+            5.8,
+            1.04,
+            0
+          ],
+          "apexY": 3.56,
+          "direction": "CCW",
+          "startPitch": -96,
+          "somersaultDeg": -668,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "twistStartT": 0.38,
+          "twistEndT": 0.9,
+          "tValues": [
+            0.14,
+            0.39,
+            0.63,
+            0.88
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.14,
+              "arch": -30,
+              "headTilt": -16,
+              "lSh": [
+                76,
+                12,
+                0
+              ],
+              "rSh": [
+                76,
+                12,
+                0
+              ],
+              "lElb": 62,
+              "rElb": 62,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120,
+              "legsTogether": true
+            },
+            {
+              "t": 0.39,
+              "arch": -28,
+              "headTilt": -16,
+              "lSh": [
+                48,
+                12,
+                10
+              ],
+              "rSh": [
+                48,
+                12,
+                10
+              ],
+              "lElb": 92,
+              "rElb": 92,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120,
+              "legsTogether": true
+            },
+            {
+              "t": 0.63,
+              "arch": -28,
+              "headTilt": -16,
+              "lSh": [
+                48,
+                12,
+                10
+              ],
+              "rSh": [
+                48,
+                12,
+                10
+              ],
+              "lElb": 92,
+              "rElb": 92,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120,
+              "legsTogether": true
+            },
+            {
+              "t": 0.88,
+              "arch": -10,
+              "headTilt": 6,
+              "lSh": [
+                116,
+                16,
+                0
+              ],
+              "rSh": [
+                116,
+                16,
+                0
+              ],
+              "lElb": 14,
+              "rElb": 14,
+              "lHip": [
+                44,
+                0,
+                0
+              ],
+              "rHip": [
+                44,
+                0,
+                0
+              ],
+              "lKnee": 26,
+              "rKnee": 26,
+              "legsTogether": true
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "iv40_late_land",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            6.45,
+            0.86,
+            0
+          ],
+          "pitch": -740,
+          "twist": 180,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            102,
+            14,
+            0
+          ],
+          "rSh": [
+            102,
+            14,
+            0
+          ],
+          "lHip": [
+            50,
+            0,
+            0
+          ],
+          "rHip": [
+            50,
+            0,
+            0
+          ],
+          "lKnee": 46,
+          "rKnee": 46,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 97,
+          "rFootAngle": 97,
+          "allowBentLegs": true,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              6.45,
+              0.04,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "iv40_late_dir",
+          "type": "swingArc",
+          "pivot": [
+            -0.95,
+            1.66,
+            0
+          ],
+          "radius": 0.86,
+          "startDeg": -146,
+          "endDeg": -34
+        },
+        {
+          "id": "iv40_late_tw",
+          "type": "twistArrow",
+          "phase": 5,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "iv40_early",
+      "rig": {
+        "type": "PB",
+        "xStart": -2.55,
+        "xEnd": 0.53,
+        "railY": 1.66,
+        "railHalfGap": 0.24,
+        "showUprights": false,
+        "stations": [
+          -1.95,
+          -0.95,
+          0.05
+        ],
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 10,
+        "pitch": 7,
+        "scale": 64
+      },
+      "segments": [
+        {
+          "type": "PbSwingSegment",
+          "id": "iv40_early_sw",
+          "mode": "support",
+          "stations": [
+            0,
+            1,
+            2
+          ],
+          "pitches": [
+            120,
+            4,
+            -52
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "roles": [
+            "entry",
+            "setup",
+            "core"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": 0,
+              "headTilt": 10,
+              "lHip": [
+                0,
+                0,
+                0
+              ],
+              "rHip": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": -4,
+              "headTilt": 4,
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": -2,
+              "headTilt": 4,
+              "lHip": [
+                32,
+                0,
+                0
+              ],
+              "rHip": [
+                32,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "iv40_early_fl",
+          "startPos": [
+            1.05,
+            2.42,
+            0
+          ],
+          "endPos": [
+            5.8,
+            1.04,
+            0
+          ],
+          "apexY": 3.56,
+          "direction": "CCW",
+          "startPitch": -96,
+          "somersaultDeg": -668,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "twistStartT": 0.08,
+          "twistEndT": 0.6,
+          "tValues": [
+            0.14,
+            0.39,
+            0.63,
+            0.88
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.14,
+              "arch": -30,
+              "headTilt": -16,
+              "lSh": [
+                76,
+                12,
+                0
+              ],
+              "rSh": [
+                76,
+                12,
+                0
+              ],
+              "lElb": 62,
+              "rElb": 62,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120,
+              "legsTogether": true
+            },
+            {
+              "t": 0.39,
+              "arch": -28,
+              "headTilt": -16,
+              "lSh": [
+                48,
+                12,
+                10
+              ],
+              "rSh": [
+                48,
+                12,
+                10
+              ],
+              "lElb": 92,
+              "rElb": 92,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120,
+              "legsTogether": true
+            },
+            {
+              "t": 0.63,
+              "arch": -28,
+              "headTilt": -16,
+              "lSh": [
+                48,
+                12,
+                10
+              ],
+              "rSh": [
+                48,
+                12,
+                10
+              ],
+              "lElb": 92,
+              "rElb": 92,
+              "lHip": [
+                124,
+                0,
+                0
+              ],
+              "rHip": [
+                124,
+                0,
+                0
+              ],
+              "lKnee": 120,
+              "rKnee": 120,
+              "legsTogether": true
+            },
+            {
+              "t": 0.88,
+              "arch": -10,
+              "headTilt": 6,
+              "lSh": [
+                116,
+                16,
+                0
+              ],
+              "rSh": [
+                116,
+                16,
+                0
+              ],
+              "lElb": 14,
+              "rElb": 14,
+              "lHip": [
+                44,
+                0,
+                0
+              ],
+              "rHip": [
+                44,
+                0,
+                0
+              ],
+              "lKnee": 26,
+              "rKnee": 26,
+              "legsTogether": true
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "iv40_early_land",
+          "role": "exit",
+          "emphasis": "exit",
+          "pose": "landing",
+          "pos": [
+            6.45,
+            0.86,
+            0
+          ],
+          "pitch": -740,
+          "twist": 180,
+          "arch": -6,
+          "headTilt": 10,
+          "lSh": [
+            102,
+            14,
+            0
+          ],
+          "rSh": [
+            102,
+            14,
+            0
+          ],
+          "lHip": [
+            50,
+            0,
+            0
+          ],
+          "rHip": [
+            50,
+            0,
+            0
+          ],
+          "lKnee": 46,
+          "rKnee": 46,
+          "legsTogether": true,
+          "lFootFlat": false,
+          "rFootFlat": false,
+          "lFootAngle": 97,
+          "rFootAngle": 97,
+          "allowBentLegs": true,
+          "anchor": {
+            "joint": "feetMid",
+            "to": [
+              6.45,
+              0.04,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "iv40_early_dir",
+          "type": "swingArc",
+          "pivot": [
+            -0.95,
+            1.66,
+            0
+          ],
+          "radius": 0.86,
+          "startDeg": -146,
+          "endDeg": -34
+        },
+        {
+          "id": "iv40_early_tw",
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.28,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

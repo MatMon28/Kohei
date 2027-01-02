@@ -103,5 +103,9 @@
       ],
       "arrows": []
     }
-  ]
+  ],
+  "layout": {
+    "rowFlow": "continuation",
+    "rowGapPx": 24
+  }
 }

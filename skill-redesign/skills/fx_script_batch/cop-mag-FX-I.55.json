@@ -1,0 +1,108 @@
+{
+  "id": "cop-mag-FX-I.55",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Cross or side split (stop required)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_055.svg",
+  "isStatic": true,
+  "extends": "fx_hold_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -2.75,
+    "xEnd": 2.75,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 4,
+    "pitch": 0,
+    "scale": 84
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i55_cross",
+      "role": "hold",
+      "emphasis": "static",
+      "pos": [
+        -1.35,
+        0.14,
+        0
+      ],
+      "pitch": 0,
+      "twist": 18,
+      "arch": 6,
+      "headTilt": 4,
+      "lSh": [
+        138,
+        28,
+        0
+      ],
+      "rSh": [
+        138,
+        28,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        -88,
+        0,
+        0
+      ],
+      "rHip": [
+        88,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "lFootFlat": false,
+      "rFootFlat": false
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i55_side",
+      "role": "hold",
+      "emphasis": "static",
+      "pos": [
+        1.35,
+        0.14,
+        0
+      ],
+      "pitch": 0,
+      "twist": 90,
+      "arch": 6,
+      "headTilt": 4,
+      "lSh": [
+        14,
+        82,
+        0
+      ],
+      "rSh": [
+        14,
+        82,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        0,
+        88,
+        0
+      ],
+      "rHip": [
+        0,
+        88,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false,
+      "lFootFlat": false,
+      "rFootFlat": false
+    }
+  ],
+  "arrows": []
+}

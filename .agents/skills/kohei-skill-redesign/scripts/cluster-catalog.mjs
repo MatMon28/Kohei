@@ -99,7 +99,16 @@ export function classifySkillCluster(entry, availableFamilies = loadVerifiedFami
   } else if (app === 'FX') {
     if (/arabian/i.test(name)) {
       archetype = 'fx_arabian';
-      tier = 'B';
+      matchedFamily = availableFamilies.has('fx_arabian_v3') ? 'fx_arabian_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
+    } else if (/russian\s+wendeswing/i.test(name)) {
+      archetype = 'fx_russian';
+      matchedFamily = availableFamilies.has('fx_russian_v3') ? 'fx_russian_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
+    } else if (/flair|circle/i.test(name) && !/spindle/i.test(name)) {
+      archetype = 'fx_circle_flair';
+      matchedFamily = availableFamilies.has('fx_circle_flair_v3') ? 'fx_circle_flair_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
     } else if (/double\s+salto\s+backward|salto\s+backward.*salto\s+backward/i.test(name)) {
       archetype = 'fx_double_back';
       matchedFamily = 'fx_double_back_v2';
@@ -112,10 +121,23 @@ export function classifySkillCluster(entry, availableFamilies = loadVerifiedFami
       archetype = 'fx_salto_backward';
       matchedFamily = 'fx_salto_bwd_v3';
       tier = 'A';
-    } else if (/leap|jump|hop|turn|pirouette|scale|balance/i.test(name)) {
-      archetype = 'fx_dance';
-      tier = 'B';
-    } else if (hasHold || /handstand|press|v-sit|l-sit|manna|planche/i.test(name)) {
+    } else if (/handstand.*turn|turn.*handstand|roll\s+backward.*handstand|walkover\s+backward.*handstand/i.test(name)) {
+      archetype = 'fx_hs_turn';
+      matchedFamily = availableFamilies.has('fx_hs_turn_v3') ? 'fx_hs_turn_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
+    } else if (/handspring|flyspring|flic-flac|round-off|walkover|aerial|free\s*\(aerial\)/i.test(name)) {
+      archetype = 'fx_acro';
+      matchedFamily = availableFamilies.has('fx_acro_v3') ? 'fx_acro_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
+    } else if (/\bturn\b|pirouette|illusion/i.test(name) && !/leap|jump|hop/i.test(name)) {
+      archetype = 'fx_turn';
+      matchedFamily = availableFamilies.has('fx_turn_v3') ? 'fx_turn_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
+    } else if (/leap|jump|hop|tour\s+jet|sissone|stag|cat\s+leap|scissors/i.test(name)) {
+      archetype = 'fx_leap';
+      matchedFamily = availableFamilies.has('fx_leap_v3') ? 'fx_leap_v3' : null;
+      tier = matchedFamily ? 'A' : 'B';
+    } else if (hasHold || /handstand|press|v-sit|l-sit|manna|planche|scale|balance|split/i.test(name)) {
       archetype = 'fx_strength_hold';
       matchedFamily = 'fx_hold_v3';
       tier = 'A';

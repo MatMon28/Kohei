@@ -1,0 +1,9 @@
+{
+  "id": "cop-wag-UB-1.407",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Salto forward tucked over LB to hang on HB without touching LB",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_1.407_D.webp",
+  "extends": "ub_mount_v3"
+}

@@ -1,0 +1,275 @@
+{
+  "id": "cop-mag-HB-II.66",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Gaylord with 1/2 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_066.svg",
+  "extends": "hb_overbar_release_v3",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.45,
+      2.65
+    ],
+    "pivotDots": [
+      -1.45,
+      -0.3,
+      0.85
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "gay66_giant",
+      "pivot": "highBar",
+      "station": 0,
+      "direction": "CW",
+      "contact": "hands",
+      "startAngle": -132,
+      "endAngle": -202,
+      "samples": 2,
+      "radius": 0.95,
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -8,
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": 30,
+          "headTilt": 18,
+          "lHip": [
+            -26,
+            0,
+            0
+          ],
+          "rHip": [
+            -26,
+            0,
+            0
+          ],
+          "lSh": [
+            166,
+            8,
+            0
+          ],
+          "rSh": [
+            166,
+            8,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "gay66_flight",
+      "startPos": [
+        -1.75,
+        2.94,
+        0
+      ],
+      "endPos": [
+        2.05,
+        2.52,
+        0
+      ],
+      "apexY": 3.94,
+      "direction": "CW",
+      "startPitch": 120,
+      "somersaultDeg": 225,
+      "startTwist": 0,
+      "twistDeg": 180,
+      "twistStartT": 0.42,
+      "twistEndT": 0.92,
+      "tValues": [
+        0.16,
+        0.48,
+        0.8
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.16,
+          "arch": -18,
+          "headTilt": -12,
+          "lSh": [
+            116,
+            12,
+            0
+          ],
+          "rSh": [
+            116,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            102,
+            0,
+            0
+          ],
+          "rHip": [
+            102,
+            0,
+            0
+          ],
+          "lKnee": 114,
+          "rKnee": 114
+        },
+        {
+          "t": 0.48,
+          "arch": -20,
+          "headTilt": -14,
+          "lSh": [
+            112,
+            12,
+            0
+          ],
+          "rSh": [
+            112,
+            12,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            108,
+            0,
+            0
+          ],
+          "rHip": [
+            108,
+            0,
+            0
+          ],
+          "lKnee": 116,
+          "rKnee": 116
+        },
+        {
+          "t": 0.8,
+          "arch": -2,
+          "headTilt": 6,
+          "lSh": [
+            160,
+            10,
+            0
+          ],
+          "rSh": [
+            160,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 10,
+          "rKnee": 10
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "gay66_catch",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "pos": [
+        2.65,
+        1.4,
+        0
+      ],
+      "pitch": 322,
+      "twist": 180,
+      "legsTogether": true,
+      "straightArms": [
+        0.695,
+        -0.719,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "gay66_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.18,
+      "startDeg": -128,
+      "endDeg": -200
+    },
+    {
+      "id": "gay66_arc",
+      "type": "flightArc",
+      "fromPhase": 2,
+      "toPhase": 4,
+      "lift": 0.34
+    },
+    {
+      "id": "gay66_tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.3,
+      "labelOffset": "auto"
+    },
+    {
+      "id": "gay66_catch_dir",
+      "type": "swingArc",
+      "pivot": "s1.highBar",
+      "radius": 1.32,
+      "startDeg": -10,
+      "endDeg": -46
+    }
+  ]
+}

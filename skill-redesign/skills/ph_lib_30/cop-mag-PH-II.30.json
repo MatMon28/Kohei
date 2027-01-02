@@ -11,6 +11,7 @@
     "scale": 70
   },
   "layout": {
+    "rowFlow": "continuation",
     "rowGapPx": 18,
     "paddingPx": 14
   },

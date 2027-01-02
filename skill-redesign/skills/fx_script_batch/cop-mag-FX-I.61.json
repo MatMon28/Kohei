@@ -1,0 +1,438 @@
+{
+  "id": "cop-mag-FX-I.61",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Any standing scale (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_061.svg",
+  "isStatic": true,
+  "extends": "fx_hold_v3",
+  "layout": {
+    "rowGapPx": 18,
+    "paddingPx": 12
+  },
+  "rows": [
+    {
+      "id": "horizontal_scales",
+      "rig": {
+        "type": "FX",
+        "xStart": -3.15,
+        "xEnd": 3.15,
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 0,
+        "scale": 78
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "i61_h1",
+          "role": "hold",
+          "emphasis": "static",
+          "pos": [
+            -2.15,
+            0.86,
+            0
+          ],
+          "pitch": 80,
+          "twist": 16,
+          "arch": 18,
+          "headTilt": 18,
+          "lSh": [
+            152,
+            24,
+            0
+          ],
+          "rSh": [
+            152,
+            24,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            80,
+            0,
+            0
+          ],
+          "rHip": [
+            -100,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -2.15,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "i61_h2",
+          "role": "hold",
+          "emphasis": "static",
+          "pos": [
+            0,
+            0.86,
+            0
+          ],
+          "pitch": 54,
+          "roll": 0,
+          "twist": 86,
+          "arch": 6,
+          "headTilt": 4,
+          "lSh": [
+            0,
+            48,
+            0
+          ],
+          "rSh": [
+            0,
+            126,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            0,
+            54,
+            0
+          ],
+          "rHip": [
+            0,
+            126,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "i61_h3",
+          "role": "hold",
+          "emphasis": "static",
+          "pos": [
+            2.15,
+            0.86,
+            0
+          ],
+          "pitch": -68,
+          "twist": 156,
+          "arch": 18,
+          "headTilt": 16,
+          "lSh": [
+            148,
+            22,
+            0
+          ],
+          "rSh": [
+            148,
+            22,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            68,
+            0,
+            0
+          ],
+          "rHip": [
+            -112,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              2.15,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "hold_-2.15",
+          "type": "holdBadge",
+          "pos": [
+            -2.15,
+            0,
+            0
+          ],
+          "offset": [
+            0,
+            -0.26,
+            0
+          ],
+          "text": "2s"
+        },
+        {
+          "id": "hold_0",
+          "type": "holdBadge",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "offset": [
+            0,
+            -0.26,
+            0
+          ],
+          "text": "2s"
+        },
+        {
+          "id": "hold_2.15",
+          "type": "holdBadge",
+          "pos": [
+            2.15,
+            0,
+            0
+          ],
+          "offset": [
+            0,
+            -0.26,
+            0
+          ],
+          "text": "2s"
+        }
+      ]
+    },
+    {
+      "id": "vertical_held_scales",
+      "rig": {
+        "type": "FX",
+        "xStart": -3.15,
+        "xEnd": 3.15,
+        "floorY": 0
+      },
+      "camera": {
+        "yaw": 5,
+        "pitch": 0,
+        "scale": 78
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "i61_v1",
+          "role": "hold",
+          "emphasis": "static",
+          "pos": [
+            -2.15,
+            0.88,
+            0
+          ],
+          "pitch": -10,
+          "twist": 20,
+          "arch": 6,
+          "headTilt": 4,
+          "lSh": [
+            136,
+            8,
+            0
+          ],
+          "rSh": [
+            136,
+            8,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            -10,
+            0,
+            0
+          ],
+          "rHip": [
+            152,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              -2.15,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "i61_v2",
+          "role": "hold",
+          "emphasis": "static",
+          "pos": [
+            0,
+            0.88,
+            0
+          ],
+          "pitch": 0,
+          "twist": 84,
+          "arch": 4,
+          "headTilt": 0,
+          "lSh": [
+            12,
+            86,
+            0
+          ],
+          "rSh": [
+            154,
+            18,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 12,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            162,
+            18,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "i61_v3",
+          "role": "hold",
+          "emphasis": "static",
+          "pos": [
+            2.15,
+            0.88,
+            0
+          ],
+          "pitch": 12,
+          "twist": 156,
+          "arch": 28,
+          "headTilt": 16,
+          "lSh": [
+            196,
+            8,
+            0
+          ],
+          "rSh": [
+            196,
+            8,
+            0
+          ],
+          "lElb": 28,
+          "rElb": 28,
+          "lHip": [
+            12,
+            0,
+            0
+          ],
+          "rHip": [
+            -122,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 42,
+          "allowBentLegs": true,
+          "lFootFlat": true,
+          "rFootFlat": false,
+          "anchor": {
+            "joint": "lFoot",
+            "to": [
+              2.15,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "arrows": [
+        {
+          "id": "hold_-2.15",
+          "type": "holdBadge",
+          "pos": [
+            -2.15,
+            0,
+            0
+          ],
+          "offset": [
+            0,
+            -0.26,
+            0
+          ],
+          "text": "2s"
+        },
+        {
+          "id": "hold_0",
+          "type": "holdBadge",
+          "pos": [
+            0,
+            0,
+            0
+          ],
+          "offset": [
+            0,
+            -0.26,
+            0
+          ],
+          "text": "2s"
+        },
+        {
+          "id": "hold_2.15",
+          "type": "holdBadge",
+          "pos": [
+            2.15,
+            0,
+            0
+          ],
+          "offset": [
+            0,
+            -0.26,
+            0
+          ],
+          "text": "2s"
+        }
+      ]
+    }
+  ]
+}

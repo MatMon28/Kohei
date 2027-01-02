@@ -1,0 +1,526 @@
+{
+  "id": "cop-mag-HB-III.103",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Stoop circle forward to straddle cut to hang or support",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR3_103.svg",
+  "extends": "bar_close_circle_v3",
+  "rows": [
+    {
+      "id": "stoop_cut_hang",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -3.25,
+          -1.55,
+          0.2,
+          2.15,
+          3.45
+        ],
+        "uprightStations": [
+          0,
+          4
+        ],
+        "barY": 2.35,
+        "floorY": 0.85
+      },
+      "camera": {
+        "yaw": 8,
+        "pitch": 1,
+        "scale": 66
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_hang_s0",
+          "role": "entry",
+          "station": 0,
+          "pos": [
+            -3.25,
+            3.12,
+            0
+          ],
+          "pitch": 162,
+          "twist": 0,
+          "arch": -26,
+          "headTilt": -8,
+          "legsTogether": true,
+          "lSh": [
+            148,
+            8,
+            0
+          ],
+          "rSh": [
+            148,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            148,
+            0,
+            0
+          ],
+          "rHip": [
+            148,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": [
+            0.22,
+            0.97,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s0.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s0.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_hang_s1",
+          "role": "setup",
+          "station": 1,
+          "pos": [
+            -1.55,
+            1.84,
+            0
+          ],
+          "pitch": 252,
+          "twist": 0,
+          "arch": -28,
+          "headTilt": -10,
+          "legsTogether": true,
+          "lSh": [
+            96,
+            8,
+            0
+          ],
+          "rSh": [
+            96,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            148,
+            0,
+            0
+          ],
+          "rHip": [
+            148,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "down",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s1.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s1.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_hang_s2",
+          "role": "core",
+          "station": 2,
+          "pos": [
+            -0.2,
+            2.7,
+            0
+          ],
+          "pitch": 338,
+          "twist": 0,
+          "arch": -24,
+          "headTilt": -6,
+          "legsTogether": true,
+          "lSh": [
+            42,
+            10,
+            0
+          ],
+          "rSh": [
+            42,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            134,
+            0,
+            0
+          ],
+          "rHip": [
+            134,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_hang_cut",
+          "role": "core",
+          "station": 3,
+          "pos": [
+            1.34,
+            2.78,
+            0
+          ],
+          "pitch": 364,
+          "twist": 0,
+          "arch": -12,
+          "headTilt": 6,
+          "legsTogether": false,
+          "lSh": [
+            30,
+            24,
+            0
+          ],
+          "rSh": [
+            30,
+            24,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            58,
+            48,
+            14
+          ],
+          "rHip": [
+            58,
+            48,
+            14
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_hang_exit",
+          "role": "exit",
+          "station": 4,
+          "pose": "hang",
+          "pos": [
+            3.45,
+            1.4,
+            0
+          ],
+          "pitch": 390,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": [
+            -0.669,
+            -0.743,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s4.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s4.highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "stoop_cut_hang_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 0.94,
+          "startDeg": 64,
+          "endDeg": -102
+        }
+      ]
+    },
+    {
+      "id": "stoop_cut_supp",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -3.25,
+          -1.55,
+          0.2,
+          2.15,
+          3.45
+        ],
+        "uprightStations": [
+          0,
+          4
+        ],
+        "barY": 2.35,
+        "floorY": 0.85
+      },
+      "camera": {
+        "yaw": 8,
+        "pitch": 1,
+        "scale": 66
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_supp_s0",
+          "role": "entry",
+          "station": 0,
+          "pos": [
+            -3.25,
+            3.12,
+            0
+          ],
+          "pitch": 162,
+          "twist": 0,
+          "arch": -26,
+          "headTilt": -8,
+          "legsTogether": true,
+          "lSh": [
+            148,
+            8,
+            0
+          ],
+          "rSh": [
+            148,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            148,
+            0,
+            0
+          ],
+          "rHip": [
+            148,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": [
+            0.22,
+            0.97,
+            0
+          ],
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s0.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s0.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_supp_s1",
+          "role": "setup",
+          "station": 1,
+          "pos": [
+            -1.55,
+            1.84,
+            0
+          ],
+          "pitch": 252,
+          "twist": 0,
+          "arch": -28,
+          "headTilt": -10,
+          "legsTogether": true,
+          "lSh": [
+            96,
+            8,
+            0
+          ],
+          "rSh": [
+            96,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            148,
+            0,
+            0
+          ],
+          "rHip": [
+            148,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "down",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s1.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s1.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_supp_s2",
+          "role": "core",
+          "station": 2,
+          "pos": [
+            -0.2,
+            2.7,
+            0
+          ],
+          "pitch": 338,
+          "twist": 0,
+          "arch": -24,
+          "headTilt": -6,
+          "legsTogether": true,
+          "lSh": [
+            42,
+            10,
+            0
+          ],
+          "rSh": [
+            42,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            134,
+            0,
+            0
+          ],
+          "rHip": [
+            134,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_supp_cut",
+          "role": "core",
+          "station": 3,
+          "pos": [
+            1.34,
+            2.78,
+            0
+          ],
+          "pitch": 364,
+          "twist": 0,
+          "arch": -12,
+          "headTilt": 6,
+          "legsTogether": false,
+          "lSh": [
+            30,
+            24,
+            0
+          ],
+          "rSh": [
+            30,
+            24,
+            0
+          ],
+          "lElb": 14,
+          "rElb": 14,
+          "lHip": [
+            58,
+            48,
+            14
+          ],
+          "rHip": [
+            58,
+            48,
+            14
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "stoop_cut_supp_exit",
+          "role": "exit",
+          "station": 4,
+          "pos": [
+            3.25,
+            2.74,
+            0
+          ],
+          "pitch": 394,
+          "twist": 0,
+          "arch": 4,
+          "headTilt": 10,
+          "legsTogether": true,
+          "lSh": [
+            32,
+            10,
+            0
+          ],
+          "rSh": [
+            32,
+            10,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            8,
+            0,
+            0
+          ],
+          "rHip": [
+            8,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s4.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s4.highBar"
+          },
+          "gripHalfGap": 0.095
+        }
+      ],
+      "arrows": [
+        {
+          "id": "stoop_cut_supp_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 0.94,
+          "startDeg": 64,
+          "endDeg": -102
+        }
+      ]
+    }
+  ]
+}

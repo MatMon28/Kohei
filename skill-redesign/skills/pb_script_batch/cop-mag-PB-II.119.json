@@ -1,0 +1,340 @@
+{
+  "id": "cop-mag-PB-II.119",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Salto forward with 1/1 turn to upper arm hang",
+  "originalRef": "public/./cop-media/skills/mag/PB/PB_GR2_119.svg",
+  "extends": "pb_support_salto_v3",
+  "rig": {
+    "type": "PB",
+    "xStart": -4.25,
+    "xEnd": 6.8,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -3.55,
+      -2.23,
+      2.03,
+      5.95
+    ],
+    "floorY": 0.55
+  },
+  "camera": {
+    "yaw": 8,
+    "pitch": 6,
+    "scale": 60
+  },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "I.119_sw",
+      "mode": "support",
+      "stations": [
+        0,
+        1
+      ],
+      "pitches": [
+        18,
+        114
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "entry",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -4,
+          "headTilt": 4,
+          "lHip": [
+            8,
+            0,
+            0
+          ],
+          "rHip": [
+            8,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": 2,
+          "headTilt": 12,
+          "lHip": [
+            0,
+            0,
+            0
+          ],
+          "rHip": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "I.119_fl",
+      "startPos": [
+        -0.95,
+        2.38,
+        0
+      ],
+      "endPos": [
+        5,
+        2.18,
+        0
+      ],
+      "apexY": 3.16,
+      "direction": "CW",
+      "startPitch": 132,
+      "somersaultDeg": 278,
+      "startTwist": 0,
+      "twistDeg": 360,
+      "twistStartT": 0.14,
+      "twistEndT": 0.88,
+      "tValues": [
+        0.14,
+        0.38,
+        0.62,
+        0.86
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.14,
+          "arch": 6,
+          "headTilt": 4,
+          "lSh": [
+            162,
+            10,
+            0
+          ],
+          "rSh": [
+            162,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true
+        },
+        {
+          "t": 0.38,
+          "arch": 2,
+          "headTilt": 4,
+          "lSh": [
+            28,
+            10,
+            14
+          ],
+          "rSh": [
+            28,
+            10,
+            14
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true
+        },
+        {
+          "t": 0.62,
+          "arch": 2,
+          "headTilt": 4,
+          "lSh": [
+            28,
+            10,
+            14
+          ],
+          "rSh": [
+            28,
+            10,
+            14
+          ],
+          "lElb": 108,
+          "rElb": 108,
+          "lHip": [
+            -4,
+            0,
+            0
+          ],
+          "rHip": [
+            -4,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true
+        },
+        {
+          "t": 0.86,
+          "arch": -4,
+          "headTilt": 6,
+          "lSh": [
+            132,
+            16,
+            0
+          ],
+          "rSh": [
+            132,
+            16,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            14,
+            0,
+            0
+          ],
+          "rHip": [
+            14,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0,
+          "legsTogether": true
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "I.119_ua",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 3,
+      "pos": [
+        6.251,
+        1.506,
+        0
+      ],
+      "pitch": 318,
+      "twist": 360,
+      "arch": -6,
+      "headTilt": 12,
+      "lSh": [
+        28,
+        62,
+        0
+      ],
+      "rSh": [
+        28,
+        62,
+        0
+      ],
+      "lElb": 108,
+      "rElb": 108,
+      "lHip": [
+        14,
+        0,
+        0
+      ],
+      "rHip": [
+        14,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "allowBentArms": true,
+      "pins": {
+        "lUpperArm": {
+          "anchor": "pbRailL",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            -0.78,
+            0.32,
+            -0.52
+          ]
+        },
+        "rUpperArm": {
+          "anchor": "pbRailR",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            -0.78,
+            0.32,
+            0.52
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "I.119_dir",
+      "type": "swingArc",
+      "pivot": [
+        -2.89,
+        1.76,
+        0
+      ],
+      "radius": 0.88,
+      "startDeg": -38,
+      "endDeg": -146
+    },
+    {
+      "id": "I.119_rot",
+      "type": "swingArc",
+      "pivot": [
+        2.03,
+        3.36,
+        0
+      ],
+      "radius": 0.54,
+      "startDeg": 132,
+      "endDeg": 48
+    },
+    {
+      "id": "I.119_tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "1/1",
+      "dir": 1,
+      "radius": 0.28,
+      "labelOffset": "auto"
+    }
+  ]
+}

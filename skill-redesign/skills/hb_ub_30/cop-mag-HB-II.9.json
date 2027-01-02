@@ -1,0 +1,606 @@
+{
+  "id": "cop-mag-HB-II.9",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Markelov straight with legs together, also with 1/2 turn",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_009.svg",
+  "extends": "hb_overbar_release_v3",
+  "rows": [
+    {
+      "id": "markelov_str",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -2.25,
+          3.15
+        ],
+        "uprightStations": [
+          0,
+          1
+        ],
+        "pivotDots": [
+          -0.36,
+          0.72,
+          1.98
+        ],
+        "barY": 2.35,
+        "floorY": 0.85,
+        "uprightDrop": 1.25,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 72
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "markelov_str_tap",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CCW",
+          "exactAngles": true,
+          "angles": [
+            -164,
+            -98,
+            -22
+          ],
+          "twist": 180,
+          "legsTogether": true,
+          "allowOverlap": true,
+          "counterRotationRelease": true,
+          "roles": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -8,
+              "headTilt": -4,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": 8,
+              "headTilt": 6,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": 18,
+              "headTilt": 10,
+              "lSh": [
+                166,
+                8,
+                0
+              ],
+              "rSh": [
+                166,
+                8,
+                0
+              ],
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "markelov_str_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.82,
+            2.54,
+            0
+          ],
+          "endPos": [
+            2.36,
+            2.6,
+            0
+          ],
+          "apexY": 3.16,
+          "direction": "CW",
+          "startPitch": -92,
+          "somersaultDeg": 94,
+          "startTwist": 180,
+          "twistDeg": 180,
+          "twistStartT": 0.04,
+          "twistEndT": 0.54,
+          "tValues": [
+            0.14,
+            0.48,
+            0.82
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.14,
+              "arch": 16,
+              "headTilt": 12,
+              "lSh": [
+                148,
+                12,
+                0
+              ],
+              "rSh": [
+                148,
+                12,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -10,
+                0,
+                0
+              ],
+              "rHip": [
+                -10,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.48,
+              "arch": 8,
+              "headTilt": 10,
+              "lSh": [
+                146,
+                12,
+                0
+              ],
+              "rSh": [
+                146,
+                12,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.82,
+              "arch": 4,
+              "headTilt": 10,
+              "lSh": [
+                160,
+                10,
+                0
+              ],
+              "rSh": [
+                160,
+                10,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "markelov_str_catch",
+          "role": "exit",
+          "station": 1,
+          "pose": "hang",
+          "pos": [
+            3.15,
+            1.4,
+            0
+          ],
+          "pitch": 24,
+          "twist": 360,
+          "legsTogether": true,
+          "straightArms": [
+            -0.5,
+            -0.866,
+            0
+          ],
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "markelov_str_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 1.18,
+          "startDeg": -162,
+          "endDeg": -26
+        },
+        {
+          "id": "markelov_str_tw",
+          "type": "twistArrow",
+          "phase": 3,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.36,
+          "aspect": 0.34,
+          "sweepDeg": 250,
+          "strokeWidth": 2,
+          "labelOffset": "auto"
+        }
+      ]
+    },
+    {
+      "id": "markelov_str_half",
+      "rig": {
+        "type": "HB",
+        "layout": "single-bar-sequence",
+        "stations": [
+          -2.25,
+          3.15
+        ],
+        "uprightStations": [
+          0,
+          1
+        ],
+        "pivotDots": [
+          -0.36,
+          0.72,
+          1.98
+        ],
+        "barY": 2.35,
+        "floorY": 0.85,
+        "uprightDrop": 1.25,
+        "showGuide": true,
+        "showUprights": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 72
+      },
+      "segments": [
+        {
+          "type": "BarSwingSegment",
+          "id": "markelov_str_half_tap",
+          "station": 0,
+          "pivot": "highBar",
+          "rotation": "forward",
+          "direction": "CCW",
+          "exactAngles": true,
+          "angles": [
+            -164,
+            -98,
+            -22
+          ],
+          "twist": 180,
+          "legsTogether": true,
+          "allowOverlap": true,
+          "counterRotationRelease": true,
+          "roles": [
+            "entry",
+            "setup",
+            "setup"
+          ],
+          "keyPoses": [
+            {
+              "t": 0,
+              "arch": -8,
+              "headTilt": -4,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 0.5,
+              "arch": 8,
+              "headTilt": 6,
+              "lSh": [
+                172,
+                6,
+                0
+              ],
+              "rSh": [
+                172,
+                6,
+                0
+              ],
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ]
+            },
+            {
+              "t": 1,
+              "arch": 18,
+              "headTilt": 10,
+              "lSh": [
+                166,
+                8,
+                0
+              ],
+              "rSh": [
+                166,
+                8,
+                0
+              ],
+              "lHip": [
+                -16,
+                0,
+                0
+              ],
+              "rHip": [
+                -16,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "markelov_str_half_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.82,
+            2.54,
+            0
+          ],
+          "endPos": [
+            2.36,
+            2.6,
+            0
+          ],
+          "apexY": 3.16,
+          "direction": "CW",
+          "startPitch": -92,
+          "somersaultDeg": 94,
+          "startTwist": 180,
+          "twistDeg": 360,
+          "twistStartT": 0.02,
+          "twistEndT": 0.96,
+          "tValues": [
+            0.14,
+            0.48,
+            0.82
+          ],
+          "legsTogether": true,
+          "keyPoses": [
+            {
+              "t": 0.14,
+              "arch": 16,
+              "headTilt": 12,
+              "lSh": [
+                148,
+                12,
+                0
+              ],
+              "rSh": [
+                148,
+                12,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -10,
+                0,
+                0
+              ],
+              "rHip": [
+                -10,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.48,
+              "arch": 8,
+              "headTilt": 10,
+              "lSh": [
+                146,
+                12,
+                0
+              ],
+              "rSh": [
+                146,
+                12,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -6,
+                0,
+                0
+              ],
+              "rHip": [
+                -6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.82,
+              "arch": 4,
+              "headTilt": 10,
+              "lSh": [
+                160,
+                10,
+                0
+              ],
+              "rSh": [
+                160,
+                10,
+                0
+              ],
+              "lElb": 6,
+              "rElb": 6,
+              "lHip": [
+                6,
+                0,
+                0
+              ],
+              "rHip": [
+                6,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "markelov_str_half_catch",
+          "role": "exit",
+          "station": 1,
+          "pose": "hang",
+          "pos": [
+            3.15,
+            1.4,
+            0
+          ],
+          "pitch": -26,
+          "twist": 540,
+          "legsTogether": true,
+          "straightArms": [
+            0.53,
+            -0.848,
+            0
+          ],
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "markelov_str_half_dir",
+          "type": "swingArc",
+          "pivot": "s0.highBar",
+          "radius": 1.18,
+          "startDeg": -162,
+          "endDeg": -26
+        },
+        {
+          "id": "markelov_str_half_tw",
+          "type": "twistArrow",
+          "phase": 4,
+          "turns": "1/1",
+          "dir": 1,
+          "radius": 0.36,
+          "aspect": 0.34,
+          "sweepDeg": 260,
+          "strokeWidth": 2,
+          "labelOffset": [
+            0.36,
+            0.34
+          ]
+        }
+      ]
+    }
+  ]
+}

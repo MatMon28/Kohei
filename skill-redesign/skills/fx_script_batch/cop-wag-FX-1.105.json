@@ -1,0 +1,269 @@
+{
+  "id": "cop-wag-FX-1.105",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "FX",
+  "nameEn": "Stride leap forward with change of legs to wolf position",
+  "originalRef": "public/cop-media/skills/wag/FX/FX_1.105_A.webp",
+  "extends": "fx_leap_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -3.84,
+    "xEnd": 3.88,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 66
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "a105_0",
+      "role": "entry",
+      "emphasis": "entry",
+      "pos": [
+        -3.16,
+        0.8,
+        0
+      ],
+      "pitch": 10,
+      "twist": 0,
+      "arch": 4,
+      "lSh": [
+        -48,
+        16,
+        0
+      ],
+      "rSh": [
+        -48,
+        16,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        -36,
+        0,
+        0
+      ],
+      "lKnee": 32,
+      "rKnee": 12,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -3.16,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "a105_1",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        -1.58,
+        0.86,
+        0
+      ],
+      "pitch": 2,
+      "twist": 0,
+      "arch": 6,
+      "lSh": [
+        92,
+        42,
+        0
+      ],
+      "rSh": [
+        -48,
+        22,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        88,
+        0,
+        0
+      ],
+      "lKnee": 6,
+      "rKnee": 0,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -1.58,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "a105_2",
+      "role": "setup",
+      "emphasis": "setup",
+      "pos": [
+        0,
+        1.32,
+        0
+      ],
+      "pitch": 4,
+      "twist": 14,
+      "arch": 8,
+      "lSh": [
+        118,
+        38,
+        0
+      ],
+      "rSh": [
+        118,
+        38,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        -26,
+        2,
+        0
+      ],
+      "rHip": [
+        74,
+        2,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "a105_3",
+      "role": "core",
+      "emphasis": "core",
+      "pos": [
+        1.58,
+        1.54,
+        0
+      ],
+      "twist": 26,
+      "pitch": 28,
+      "arch": -10,
+      "headTilt": 8,
+      "lSh": [
+        68,
+        18,
+        0
+      ],
+      "rSh": [
+        68,
+        18,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        128,
+        0,
+        0
+      ],
+      "rHip": [
+        126,
+        6,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 118,
+      "allowBentLegs": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "a105_end",
+      "role": "exit",
+      "emphasis": "exit",
+      "pos": [
+        3.16,
+        0.78,
+        0
+      ],
+      "pitch": 10,
+      "twist": 0,
+      "arch": -2,
+      "headTilt": 4,
+      "lSh": [
+        -108,
+        18,
+        0
+      ],
+      "rSh": [
+        -108,
+        18,
+        0
+      ],
+      "lElb": 8,
+      "rElb": 8,
+      "lHip": [
+        34,
+        0,
+        0
+      ],
+      "rHip": [
+        34,
+        0,
+        0
+      ],
+      "lKnee": 32,
+      "rKnee": 32,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "lFootFlat": true,
+      "rFootFlat": true,
+      "anchor": {
+        "joint": "feetMid",
+        "to": [
+          3.16,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "a105_sw_1",
+      "type": "flightArc",
+      "fromPos": [
+        -2.08,
+        0.34,
+        0
+      ],
+      "toPos": [
+        -1.1,
+        0.52,
+        0
+      ],
+      "lift": -0.14,
+      "dashed": false,
+      "trimStart": 2,
+      "trimEnd": 2
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "cop-mag-HB-II.65",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Salto forward tucked (or straddled) over the bar, also from el-grip",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_065.svg",
+  "extends": "bar_salto_release_v3",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.45,
+      2.65
+    ],
+    "pivotDots": [
+      -1.45,
+      -0.3,
+      0.85
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 72
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "mo_giant",
+      "pivot": "highBar",
+      "station": 0,
+      "rotation": "forward",
+      "direction": "CW",
+      "contact": "hands",
+      "startAngle": -132,
+      "endAngle": -202,
+      "samples": 2,
+      "radius": 0.96,
+      "twist": 0,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -8,
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -14,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lSh": [
+            166,
+            8,
+            0
+          ],
+          "rSh": [
+            166,
+            8,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "mo_salto",
+      "startPos": [
+        -1.75,
+        2.94,
+        0
+      ],
+      "endPos": [
+        2.05,
+        2.52,
+        0
+      ],
+      "apexY": 3.94,
+      "direction": "CW",
+      "startPitch": 120,
+      "somersaultDeg": 225,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.16,
+        0.48,
+        0.8
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.16,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.48,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.8,
+          "pose": "tuck_open"
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "mo_catch",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "pos": [
+        2.65,
+        1.4,
+        0
+      ],
+      "pitch": 324,
+      "twist": 0,
+      "legsTogether": true,
+      "straightArms": [
+        0.588,
+        -0.809,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "mo_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.18,
+      "startDeg": -128,
+      "endDeg": -200
+    },
+    {
+      "id": "mo_arc",
+      "type": "flightArc",
+      "fromPhase": 2,
+      "toPhase": 4,
+      "lift": 0.34
+    },
+    {
+      "id": "mo_catch_dir",
+      "type": "swingArc",
+      "pivot": "s1.highBar",
+      "radius": 1.32,
+      "startDeg": -10,
+      "endDeg": -46
+    }
+  ]
+}

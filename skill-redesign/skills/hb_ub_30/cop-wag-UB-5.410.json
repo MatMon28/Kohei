@@ -1,0 +1,506 @@
+{
+  "id": "cop-wag-UB-5.410",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Pike sole circle backward, counter straddle-reverse hecht over HB to hang (Ray); also with 1/2 turn (180°) to hang in mixed L-grip (Tweddle)",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_5.410_D.webp",
+  "extends": "bar_tkatchev_v3",
+  "rows": [
+    {
+      "id": "ray_straddle",
+      "rig": {
+        "type": "UB",
+        "layout": "single-bar-sequence",
+        "showLowBarContext": true,
+        "stations": [
+          -3.25,
+          -2.05,
+          -0.85,
+          0.35,
+          1.55,
+          2.95
+        ],
+        "uprightStations": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lowBarStations": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lowBarOffsetX": -0.72,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0,
+        "showGuide": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 68
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ray_straddle_hs",
+          "role": "entry",
+          "station": 0,
+          "pose": "handstand",
+          "pos": [
+            -3.25,
+            3.36,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s0.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s0.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "BarSwingSegment",
+          "id": "ray_straddle_sole",
+          "stations": [
+            1,
+            2
+          ],
+          "pivot": "highBar",
+          "rotation": "backward",
+          "direction": "CCW",
+          "contact": "sole-circle",
+          "releaseFeetOnLast": true,
+          "exactAngles": true,
+          "angles": [
+            -136,
+            -34
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "roles": [
+            "setup",
+            "setup"
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "ray_straddle_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.05,
+            2.56,
+            0
+          ],
+          "endPos": [
+            2.37,
+            2.14,
+            0
+          ],
+          "apexY": 3.38,
+          "direction": "CW",
+          "startPitch": -104,
+          "somersaultDeg": 174,
+          "startTwist": 0,
+          "twistDeg": 0,
+          "tValues": [
+            0.12,
+            0.46,
+            0.78
+          ],
+          "keyPoses": [
+            {
+              "t": 0.12,
+              "arch": 42,
+              "headTilt": 24,
+              "legsTogether": true,
+              "lSh": [
+                156,
+                10,
+                0
+              ],
+              "rSh": [
+                156,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -26,
+                0,
+                0
+              ],
+              "rHip": [
+                -26,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.46,
+              "arch": -10,
+              "headTilt": 6,
+              "legsTogether": false,
+              "lSh": [
+                64,
+                24,
+                0
+              ],
+              "rSh": [
+                64,
+                24,
+                0
+              ],
+              "lElb": 12,
+              "rElb": 12,
+              "lHip": [
+                92,
+                62,
+                18
+              ],
+              "rHip": [
+                92,
+                62,
+                18
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.78,
+              "arch": -6,
+              "headTilt": 8,
+              "legsTogether": false,
+              "lSh": [
+                118,
+                20,
+                0
+              ],
+              "rSh": [
+                118,
+                20,
+                0
+              ],
+              "lElb": 10,
+              "rElb": 10,
+              "lHip": [
+                68,
+                48,
+                14
+              ],
+              "rHip": [
+                68,
+                48,
+                14
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "ray_straddle_catch",
+          "role": "exit",
+          "station": 5,
+          "pose": "hang",
+          "pos": [
+            2.95,
+            1.53,
+            0
+          ],
+          "pitch": -14,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "down",
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "ray_straddle_dir",
+          "type": "swingArc",
+          "pivot": "s1.highBar",
+          "radius": 0.98,
+          "startDeg": -162,
+          "endDeg": -36
+        }
+      ]
+    },
+    {
+      "id": "tweddle_180",
+      "rig": {
+        "type": "UB",
+        "layout": "single-bar-sequence",
+        "showLowBarContext": true,
+        "stations": [
+          -3.25,
+          -2.05,
+          -0.85,
+          0.35,
+          1.55,
+          2.95
+        ],
+        "uprightStations": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lowBarStations": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "lowBarOffsetX": -0.72,
+        "highBarY": 2.48,
+        "lowBarY": 1.66,
+        "floorY": 0,
+        "showGuide": true
+      },
+      "camera": {
+        "yaw": 7,
+        "pitch": 0,
+        "scale": 68
+      },
+      "segments": [
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tweddle_180_hs",
+          "role": "entry",
+          "station": 0,
+          "pose": "handstand",
+          "pos": [
+            -3.25,
+            3.36,
+            0
+          ],
+          "pitch": 180,
+          "twist": 0,
+          "legsTogether": true,
+          "straightArms": "up",
+          "anchor": {
+            "joint": "handsMid",
+            "to": "s0.highBar"
+          },
+          "autoBarGrip": {
+            "anchor": "s0.highBar"
+          },
+          "gripHalfGap": 0.085
+        },
+        {
+          "type": "BarSwingSegment",
+          "id": "tweddle_180_sole",
+          "stations": [
+            1,
+            2
+          ],
+          "pivot": "highBar",
+          "rotation": "backward",
+          "direction": "CCW",
+          "contact": "sole-circle",
+          "releaseFeetOnLast": true,
+          "exactAngles": true,
+          "angles": [
+            -136,
+            -34
+          ],
+          "twist": 0,
+          "legsTogether": true,
+          "roles": [
+            "setup",
+            "setup"
+          ]
+        },
+        {
+          "type": "ParabolicFlightSegment",
+          "id": "tweddle_180_fl",
+          "counterRotationRelease": true,
+          "startPos": [
+            -0.05,
+            2.56,
+            0
+          ],
+          "endPos": [
+            2.37,
+            2.14,
+            0
+          ],
+          "apexY": 3.38,
+          "direction": "CW",
+          "startPitch": -104,
+          "somersaultDeg": 174,
+          "startTwist": 0,
+          "twistDeg": 180,
+          "twistStartT": 0.48,
+          "twistEndT": 0.96,
+          "tValues": [
+            0.12,
+            0.46,
+            0.78
+          ],
+          "keyPoses": [
+            {
+              "t": 0.12,
+              "arch": 42,
+              "headTilt": 24,
+              "legsTogether": true,
+              "lSh": [
+                156,
+                10,
+                0
+              ],
+              "rSh": [
+                156,
+                10,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                -26,
+                0,
+                0
+              ],
+              "rHip": [
+                -26,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.46,
+              "arch": -10,
+              "headTilt": 6,
+              "legsTogether": false,
+              "lSh": [
+                64,
+                24,
+                0
+              ],
+              "rSh": [
+                64,
+                24,
+                0
+              ],
+              "lElb": 12,
+              "rElb": 12,
+              "lHip": [
+                92,
+                62,
+                18
+              ],
+              "rHip": [
+                92,
+                62,
+                18
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            },
+            {
+              "t": 0.78,
+              "arch": 4,
+              "headTilt": 10,
+              "legsTogether": true,
+              "lSh": [
+                154,
+                14,
+                0
+              ],
+              "rSh": [
+                154,
+                14,
+                0
+              ],
+              "lElb": 8,
+              "rElb": 8,
+              "lHip": [
+                10,
+                0,
+                0
+              ],
+              "rHip": [
+                10,
+                0,
+                0
+              ],
+              "lKnee": 0,
+              "rKnee": 0
+            }
+          ]
+        },
+        {
+          "type": "StaticPhaseSegment",
+          "id": "tweddle_180_catch",
+          "role": "exit",
+          "station": 5,
+          "pose": "mixed_el_grip_hang",
+          "pos": [
+            2.95,
+            1.53,
+            0
+          ],
+          "pitch": 14,
+          "twist": 180,
+          "legsTogether": true,
+          "straightArms": "down",
+          "autoBarGrip": {
+            "anchor": "highBar"
+          },
+          "gripHalfGap": 0.085
+        }
+      ],
+      "arrows": [
+        {
+          "id": "tweddle_180_dir",
+          "type": "swingArc",
+          "pivot": "s1.highBar",
+          "radius": 0.98,
+          "startDeg": -162,
+          "endDeg": -36
+        },
+        {
+          "id": "tweddle_180_tw",
+          "type": "twistArrow",
+          "phase": 5,
+          "t": -0.55,
+          "turns": "½",
+          "dir": 1,
+          "radius": 0.38,
+          "aspect": 0.34,
+          "sweepDeg": 250,
+          "strokeWidth": 2,
+          "labelOffset": "auto"
+        }
+      ]
+    }
+  ]
+}

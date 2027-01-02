@@ -648,6 +648,11 @@ function buildUB(cfg, camera, style) {
     lowBar: [lbX, lbY, 0],
     floorY: [0, floorY, 0],
   };
+  const sbX = cfg.springboardX ?? null;
+  if (sbX != null) {
+    anchors.springboard = [sbX - 0.08, floorY + 0.21, 0];
+    anchors.springboardTail = [sbX - 0.85, floorY, 0];
+  }
   extraLowStations.forEach((sx, i) => {
     anchors[`s${i + 1}.lowBar`] = [sx, lbY, 0];
   });
@@ -656,11 +661,14 @@ function buildUB(cfg, camera, style) {
   const frontParts = [];
 
   // Floor mat
-  const allX = [hbX, lbX, ...extraLowStations];
+  const allX = [hbX, lbX, ...extraLowStations, ...(sbX != null ? [sbX - 0.95] : []), ...(cfg.floorLeftX != null ? [cfg.floorLeftX] : [])];
   const matL = projectPoint([Math.min(...allX) - 0.85, floorY, 0], camera);
   const matR = projectPoint([Math.max(...allX) + 0.85, floorY, 0], camera);
   trackBounds(bounds, [matL, matR, { x: matL.x, y: matL.y + 7 }]);
   backParts.push(`<rect x="${fmt(matL.x)}" y="${fmt(matL.y)}" width="${fmt(matR.x - matL.x)}" height="7" rx="2" fill="${ink}" fill-opacity="${fmt(opFill * 0.72)}" stroke="${ink}" stroke-opacity="${fmt(opStroke * 0.8)}" stroke-width="1.2"/>`);
+  if (sbX != null) {
+    backParts.push(drawSpringboard(sbX, floorY, 1, camera, style, bounds));
+  }
 
   // High Bar upright (slight authentic inward base lean)
   const hbTop = projectPoint([hbX, hbY, 0], camera);

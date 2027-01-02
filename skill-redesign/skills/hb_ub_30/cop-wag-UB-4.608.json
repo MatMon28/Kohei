@@ -1,0 +1,314 @@
+{
+  "id": "cop-wag-UB-4.608",
+  "engineVersion": 2,
+  "discipline": "WAG",
+  "apparatus": "UB",
+  "nameEn": "Clear pike circle backward with counter pike – reverse hecht over HB to hang",
+  "originalRef": "public/cop-media/skills/wag/UB/UB_4.608_F.webp",
+  "extends": "bar_tkatchev_v3",
+  "rig": {
+    "type": "UB",
+    "layout": "single-bar-sequence",
+    "showLowBarContext": true,
+    "stations": [
+      -3.35,
+      -2.15,
+      -0.95,
+      0.55,
+      1.75,
+      3.15
+    ],
+    "uprightStations": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "lowBarStations": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "lowBarOffsetX": -0.72,
+    "highBarY": 2.48,
+    "lowBarY": 1.66,
+    "floorY": 0,
+    "showGuide": true
+  },
+  "camera": {
+    "yaw": 7,
+    "pitch": 0,
+    "scale": 68
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "inbar_pike_tk_inbar",
+      "stations": [
+        0,
+        1,
+        2
+      ],
+      "pivot": "highBar",
+      "rotation": "backward",
+      "direction": "CCW",
+      "contact": "hands",
+      "radius": 0.62,
+      "exactAngles": true,
+      "angles": [
+        -256,
+        -116,
+        -6
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "entry",
+        "setup",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 0,
+          "headTilt": 10,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            8,
+            0,
+            0
+          ],
+          "rHip": [
+            8,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": -28,
+          "headTilt": -10,
+          "lSh": [
+            118,
+            8,
+            0
+          ],
+          "rSh": [
+            118,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            138,
+            0,
+            0
+          ],
+          "rHip": [
+            138,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 1,
+          "arch": -22,
+          "headTilt": -6,
+          "lSh": [
+            134,
+            8,
+            0
+          ],
+          "rSh": [
+            134,
+            8,
+            0
+          ],
+          "lElb": 0,
+          "rElb": 0,
+          "lHip": [
+            96,
+            0,
+            0
+          ],
+          "rHip": [
+            96,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "inbar_pike_tk_fl",
+      "counterRotationRelease": true,
+      "startPos": [
+        0.55,
+        2.56,
+        0
+      ],
+      "endPos": [
+        2.57,
+        2.14,
+        0
+      ],
+      "apexY": 3.44,
+      "direction": "CW",
+      "startPitch": -104,
+      "somersaultDeg": 174,
+      "startTwist": 0,
+      "twistDeg": 0,
+      "tValues": [
+        0.12,
+        0.46,
+        0.78
+      ],
+      "keyPoses": [
+        {
+          "t": 0.12,
+          "arch": 42,
+          "headTilt": 24,
+          "legsTogether": true,
+          "lSh": [
+            156,
+            10,
+            0
+          ],
+          "rSh": [
+            156,
+            10,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            -26,
+            0,
+            0
+          ],
+          "rHip": [
+            -26,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.46,
+          "arch": -18,
+          "headTilt": 4,
+          "legsTogether": true,
+          "lSh": [
+            66,
+            16,
+            0
+          ],
+          "rSh": [
+            66,
+            16,
+            0
+          ],
+          "lElb": 10,
+          "rElb": 10,
+          "lHip": [
+            116,
+            0,
+            0
+          ],
+          "rHip": [
+            116,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.78,
+          "arch": -8,
+          "headTilt": 8,
+          "legsTogether": true,
+          "lSh": [
+            124,
+            14,
+            0
+          ],
+          "rSh": [
+            124,
+            14,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            74,
+            0,
+            0
+          ],
+          "rHip": [
+            74,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "inbar_pike_tk_catch",
+      "role": "exit",
+      "station": 5,
+      "pose": "hang",
+      "pos": [
+        3.15,
+        1.53,
+        0
+      ],
+      "pitch": -14,
+      "twist": 0,
+      "legsTogether": true,
+      "straightArms": "down",
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    }
+  ],
+  "arrows": [
+    {
+      "id": "inbar_pike_tk_dir",
+      "type": "swingArc",
+      "pivot": "s1.highBar",
+      "radius": 0.96,
+      "startDeg": -165,
+      "endDeg": -36
+    }
+  ]
+}

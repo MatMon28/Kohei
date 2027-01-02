@@ -1,0 +1,324 @@
+{
+  "id": "cop-mag-PB-III.8",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Moy piked with straddled cut backward and 1/2 turn to upper arm hang (also legs together)",
+  "originalRef": "public/./cop-media/skills/mag/PB/PB_GR3_008.svg",
+  "extends": "pb_moy_v2",
+  "rig": {
+    "type": "PB",
+    "xStart": -4.05,
+    "xEnd": 4.15,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -3.35,
+      -1.9,
+      -0.25,
+      1.35,
+      3.4
+    ],
+    "floorY": 0.45
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 8,
+    "scale": 64
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m8_hs",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pose": "pb_support_hs",
+      "pos": [
+        -3.35,
+        2.8,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 18,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "BarSwingSegment",
+      "id": "m8_sw",
+      "station": 1,
+      "pivot": "pbMid",
+      "direction": "CCW",
+      "twist": 0,
+      "gripHalfGap": 0.24,
+      "radius": 0.9,
+      "legsTogether": true,
+      "angles": [
+        -142,
+        -46
+      ],
+      "exactAngles": true,
+      "roles": [
+        "setup",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -4,
+          "headTilt": 4,
+          "lSh": [
+            168,
+            12,
+            0
+          ],
+          "rSh": [
+            168,
+            12,
+            0
+          ],
+          "lHip": [
+            18,
+            0,
+            0
+          ],
+          "rHip": [
+            18,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 1,
+          "arch": -18,
+          "headTilt": -8,
+          "lSh": [
+            162,
+            12,
+            0
+          ],
+          "rSh": [
+            162,
+            12,
+            0
+          ],
+          "lHip": [
+            74,
+            0,
+            0
+          ],
+          "rHip": [
+            74,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m8_rise",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        -0.25,
+        2.12,
+        0
+      ],
+      "pitch": -18,
+      "twist": 0,
+      "arch": -14,
+      "headTilt": 4,
+      "lSh": [
+        24,
+        18,
+        0
+      ],
+      "rSh": [
+        24,
+        18,
+        0
+      ],
+      "lElb": 12,
+      "rElb": 12,
+      "lHip": [
+        92,
+        42,
+        12
+      ],
+      "rHip": [
+        92,
+        42,
+        12
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m8_cut",
+      "role": "core",
+      "station": 3,
+      "pos": [
+        1.35,
+        2.32,
+        0
+      ],
+      "pitch": 12,
+      "twist": 90,
+      "activeTwistDeg": 90,
+      "arch": -14,
+      "headTilt": 4,
+      "lSh": [
+        72,
+        22,
+        0
+      ],
+      "rSh": [
+        42,
+        22,
+        0
+      ],
+      "lElb": 16,
+      "rElb": 16,
+      "lHip": [
+        82,
+        54,
+        14
+      ],
+      "rHip": [
+        82,
+        54,
+        14
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": false
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m8_ua",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 4,
+      "pos": [
+        3.036,
+        1.575,
+        0
+      ],
+      "pitch": 54,
+      "twist": 180,
+      "activeTwistDeg": 90,
+      "arch": -10,
+      "headTilt": 12,
+      "lSh": [
+        28,
+        62,
+        0
+      ],
+      "rSh": [
+        28,
+        62,
+        0
+      ],
+      "lElb": 108,
+      "rElb": 108,
+      "lHip": [
+        78,
+        0,
+        0
+      ],
+      "rHip": [
+        78,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "allowBentArms": true,
+      "pins": {
+        "lUpperArm": {
+          "anchor": "pbRailR",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0.78,
+            0.32,
+            0.52
+          ]
+        },
+        "rUpperArm": {
+          "anchor": "pbRailL",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            -1,
+            0,
+            0
+          ],
+          "pole": [
+            0.78,
+            0.32,
+            -0.52
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "m8_dir",
+      "type": "swingArc",
+      "pivot": [
+        -1.9,
+        1.76,
+        0
+      ],
+      "radius": 0.98,
+      "startDeg": -148,
+      "endDeg": -34
+    },
+    {
+      "id": "m8_tw",
+      "type": "twistArrow",
+      "phase": 4,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.28,
+      "labelOffset": "auto"
+    }
+  ]
+}

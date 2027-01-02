@@ -1,0 +1,396 @@
+{
+  "id": "cop-mag-PB-III.9",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Moy piked with 1/1 turn to upper arm hang",
+  "originalRef": "public/./cop-media/skills/mag/PB/PB_GR3_009.svg",
+  "extends": "pb_moy_v2",
+  "rig": {
+    "type": "PB",
+    "xStart": -4.05,
+    "xEnd": 4.55,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -3.35,
+      -1.85,
+      0.15,
+      1.35,
+      2.55,
+      3.75
+    ],
+    "floorY": 0.45
+  },
+  "camera": {
+    "yaw": 10,
+    "pitch": 8,
+    "scale": 62
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m9_hs",
+      "role": "entry",
+      "emphasis": "entry",
+      "station": 0,
+      "pose": "pb_support_hs",
+      "pos": [
+        -3.25,
+        2.8,
+        0
+      ],
+      "pitch": 180,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 18,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "BarSwingSegment",
+      "id": "m9_sw",
+      "station": 1,
+      "pivot": "pbMid",
+      "direction": "CCW",
+      "twist": 0,
+      "gripHalfGap": 0.24,
+      "radius": 0.9,
+      "legsTogether": true,
+      "angles": [
+        -152,
+        -92,
+        -34
+      ],
+      "exactAngles": true,
+      "roles": [
+        "setup",
+        "setup",
+        "core"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 6,
+          "headTilt": 8,
+          "lSh": [
+            168,
+            12,
+            0
+          ],
+          "rSh": [
+            168,
+            12,
+            0
+          ],
+          "lHip": [
+            -6,
+            0,
+            0
+          ],
+          "rHip": [
+            -6,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": -14,
+          "headTilt": -6,
+          "lSh": [
+            168,
+            12,
+            0
+          ],
+          "rSh": [
+            168,
+            12,
+            0
+          ],
+          "lHip": [
+            44,
+            0,
+            0
+          ],
+          "rHip": [
+            44,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 1,
+          "arch": -20,
+          "headTilt": -10,
+          "lSh": [
+            158,
+            12,
+            0
+          ],
+          "rSh": [
+            158,
+            12,
+            0
+          ],
+          "lHip": [
+            96,
+            0,
+            0
+          ],
+          "rHip": [
+            96,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m9_t1",
+      "role": "core",
+      "station": 2,
+      "pos": [
+        0.15,
+        2.48,
+        0
+      ],
+      "pitch": -18,
+      "twist": 110,
+      "activeTwistDeg": 110,
+      "arch": 4,
+      "headTilt": 8,
+      "lSh": [
+        152,
+        24,
+        0
+      ],
+      "rSh": [
+        36,
+        22,
+        0
+      ],
+      "lElb": 10,
+      "rElb": 14,
+      "lHip": [
+        8,
+        0,
+        0
+      ],
+      "rHip": [
+        8,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m9_t2",
+      "role": "core",
+      "station": 3,
+      "pos": [
+        1.35,
+        2.56,
+        0
+      ],
+      "pitch": 10,
+      "twist": 235,
+      "activeTwistDeg": 125,
+      "arch": 2,
+      "headTilt": 8,
+      "lSh": [
+        42,
+        18,
+        0
+      ],
+      "rSh": [
+        148,
+        22,
+        0
+      ],
+      "lElb": 14,
+      "rElb": 10,
+      "lHip": [
+        6,
+        0,
+        0
+      ],
+      "rHip": [
+        6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m9_t3",
+      "role": "core",
+      "station": 4,
+      "pos": [
+        2.55,
+        2.16,
+        0
+      ],
+      "pitch": 32,
+      "twist": 355,
+      "activeTwistDeg": 120,
+      "arch": 4,
+      "headTilt": 10,
+      "lSh": [
+        48,
+        36,
+        0
+      ],
+      "rSh": [
+        48,
+        36,
+        0
+      ],
+      "lElb": 42,
+      "rElb": 42,
+      "lHip": [
+        4,
+        0,
+        0
+      ],
+      "rHip": [
+        4,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "m9_ua",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 5,
+      "pos": [
+        3.416,
+        1.539,
+        0
+      ],
+      "pitch": 48,
+      "twist": 360,
+      "activeTwistDeg": 5,
+      "arch": 8,
+      "headTilt": 12,
+      "lSh": [
+        28,
+        62,
+        0
+      ],
+      "rSh": [
+        28,
+        62,
+        0
+      ],
+      "lElb": 108,
+      "rElb": 108,
+      "lHip": [
+        -10,
+        0,
+        0
+      ],
+      "rHip": [
+        -10,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "allowBentArms": true,
+      "pins": {
+        "lUpperArm": {
+          "anchor": "pbRailL",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            -0.78,
+            0.32,
+            -0.52
+          ]
+        },
+        "rUpperArm": {
+          "anchor": "pbRailR",
+          "forearmReach": 0.28,
+          "forearmDir": [
+            1,
+            0,
+            0
+          ],
+          "pole": [
+            -0.78,
+            0.32,
+            0.52
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "m9_dir",
+      "type": "swingArc",
+      "pivot": [
+        -1.85,
+        1.76,
+        0
+      ],
+      "radius": 0.98,
+      "startDeg": -148,
+      "endDeg": -34
+    },
+    {
+      "id": "m9_tw",
+      "type": "twistArrow",
+      "phase": 5,
+      "turns": "1/1",
+      "dir": 1,
+      "radius": 0.28,
+      "labelOffset": "auto"
+    }
+  ]
+}

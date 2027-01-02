@@ -1,0 +1,204 @@
+[
+  {
+    "letter": "A",
+    "family": "fx_leap_v3",
+    "derivedFrom": "bb_leap_v3 + cop-wag-FX-1.101/1.104",
+    "title": "WAG Floor Dance Leaps (Split, Switch, Tour Jeté, Fouetté, Cat, Scissors & Ring Leaps)",
+    "ids": [
+      "cop-wag-FX-1.103",
+      "cop-wag-FX-1.105",
+      "cop-wag-FX-1.111",
+      "cop-wag-FX-1.112",
+      "cop-wag-FX-1.201",
+      "cop-wag-FX-1.202",
+      "cop-wag-FX-1.204",
+      "cop-wag-FX-1.205",
+      "cop-wag-FX-1.211",
+      "cop-wag-FX-1.212",
+      "cop-wag-FX-1.301",
+      "cop-wag-FX-1.302",
+      "cop-wag-FX-1.304",
+      "cop-wag-FX-1.305",
+      "cop-wag-FX-1.311",
+      "cop-wag-FX-1.402",
+      "cop-wag-FX-1.404",
+      "cop-wag-FX-1.405",
+      "cop-wag-FX-1.409",
+      "cop-wag-FX-1.509"
+    ],
+    "sampleId": "cop-wag-FX-1.302"
+  },
+  {
+    "letter": "B",
+    "family": "fx_leap_v3",
+    "derivedFrom": "bb_leap_v3 + floor front-lying-support landing",
+    "title": "WAG Floor Dance Jumps (Pike, Straddle, Side Split, Stag/Sissone, Ring/Sheep, Tuck, Wolf & Front-Lying-Support)",
+    "ids": [
+      "cop-wag-FX-1.106",
+      "cop-wag-FX-1.107",
+      "cop-wag-FX-1.108",
+      "cop-wag-FX-1.109",
+      "cop-wag-FX-1.110",
+      "cop-wag-FX-1.114",
+      "cop-wag-FX-1.206",
+      "cop-wag-FX-1.207",
+      "cop-wag-FX-1.208",
+      "cop-wag-FX-1.209",
+      "cop-wag-FX-1.213",
+      "cop-wag-FX-1.214",
+      "cop-wag-FX-1.306",
+      "cop-wag-FX-1.307",
+      "cop-wag-FX-1.309",
+      "cop-wag-FX-1.310",
+      "cop-wag-FX-1.313",
+      "cop-wag-FX-1.407"
+    ],
+    "sampleId": "cop-wag-FX-1.108"
+  },
+  {
+    "letter": "C",
+    "family": "fx_turn_v3",
+    "derivedFrom": "bb_turn_v3 + BB-3.207/3.304/3.305/3.402/3.403/3.406",
+    "title": "WAG Floor Pirouette Turns (Passé, Horizontal Heel, 180° Split, Attitude/Berar, Scale, Illusion & Wolf Turns)",
+    "ids": [
+      "cop-wag-FX-2.101",
+      "cop-wag-FX-2.201",
+      "cop-wag-FX-2.301",
+      "cop-wag-FX-2.202",
+      "cop-wag-FX-2.402",
+      "cop-wag-FX-2.203",
+      "cop-wag-FX-2.403",
+      "cop-wag-FX-2.503",
+      "cop-wag-FX-2.204",
+      "cop-wag-FX-2.404",
+      "cop-wag-FX-2.205",
+      "cop-wag-FX-2.206",
+      "cop-wag-FX-2.207",
+      "cop-wag-FX-2.307",
+      "cop-wag-FX-2.407",
+      "cop-wag-FX-2.507"
+    ],
+    "sampleId": "cop-wag-FX-2.307"
+  },
+  {
+    "letter": "D",
+    "family": "fx_acro_v3",
+    "derivedFrom": "bb_acro_v3 + BB-4.107/4.108/5.208/5.409",
+    "title": "Floor Tumbling Acro (Handsprings, Flysprings, Flic-Flacs, Round-Off, Forward Walkover & Aerials)",
+    "ids": [
+      "cop-mag-FX-I.49",
+      "cop-mag-FX-II.1",
+      "cop-mag-FX-III.13",
+      "cop-wag-FX-3.105",
+      "cop-wag-FX-3.106",
+      "cop-wag-FX-3.107",
+      "cop-wag-FX-4.103",
+      "cop-wag-FX-4.104"
+    ],
+    "sampleId": "cop-wag-FX-3.105"
+  },
+  {
+    "letter": "E",
+    "family": "fx_hs_turn_v3",
+    "derivedFrom": "fx_hold_v3 + BB-4.103/4.105/4.109 + PB-II.91",
+    "title": "Floor Handstand Pirouette Turns & Back-Roll / Walkover-to-Handstand Turns",
+    "ids": [
+      "cop-mag-FX-I.31",
+      "cop-mag-FX-I.109",
+      "cop-mag-FX-I.110",
+      "cop-wag-FX-3.101",
+      "cop-wag-FX-3.103",
+      "cop-wag-FX-3.104",
+      "cop-wag-FX-3.201",
+      "cop-wag-FX-3.203"
+    ],
+    "sampleId": "cop-wag-FX-3.104"
+  },
+  {
+    "letter": "F",
+    "family": "fx_arabian_v3",
+    "derivedFrom": "BB-5.611/6.203/6.703 + fx_salto_bwd_v3 + FX-4.605/4.805",
+    "title": "Floor Single & Double Arabian Saltos",
+    "ids": [
+      "cop-wag-FX-4.205",
+      "cop-wag-FX-4.505",
+      "cop-mag-FX-III.10",
+      "cop-mag-FX-III.11",
+      "cop-mag-FX-III.41"
+    ],
+    "sampleId": "cop-mag-FX-III.10"
+  },
+  {
+    "letter": "G",
+    "family": "fx_circle_flair_v3",
+    "derivedFrom": "ph_circle_flair_v2 + cop-mag-FX-I.80",
+    "title": "MAG Floor Non-Spindle Circles & Flairs",
+    "ids": [
+      "cop-mag-FX-I.79",
+      "cop-mag-FX-I.81",
+      "cop-mag-FX-I.86"
+    ],
+    "sampleId": "cop-mag-FX-I.81"
+  },
+  {
+    "letter": "H",
+    "family": "fx_russian_v3",
+    "derivedFrom": "ph_script_32 Russian wendeswings",
+    "title": "MAG Floor Russian Wendeswings (360°–1080°+)",
+    "ids": [
+      "cop-mag-FX-I.103",
+      "cop-mag-FX-I.104",
+      "cop-mag-FX-I.105"
+    ],
+    "sampleId": "cop-mag-FX-I.104"
+  },
+  {
+    "letter": "I",
+    "family": "fx_hold_v3",
+    "derivedFrom": "fx_hold_v3 + FX-I.1/I.2/I.7/I.19/I.25/I.27",
+    "title": "MAG Floor Strength Holds, Presses to Handstand / Japanese Handstand, Splits & Standing Scales",
+    "ids": [
+      "cop-mag-FX-I.3",
+      "cop-mag-FX-I.8",
+      "cop-mag-FX-I.9",
+      "cop-mag-FX-I.10",
+      "cop-mag-FX-I.14",
+      "cop-mag-FX-I.20",
+      "cop-mag-FX-I.21",
+      "cop-mag-FX-I.32",
+      "cop-mag-FX-I.34",
+      "cop-mag-FX-I.55",
+      "cop-mag-FX-I.61",
+      "cop-mag-FX-I.62"
+    ],
+    "sampleId": "cop-mag-FX-I.32"
+  },
+  {
+    "letter": "J",
+    "family": "fx_salto_fwd_v3",
+    "derivedFrom": "fx_salto_fwd_v3 + fx_acro_v3 + front-lying-support",
+    "title": "Floor Forward Saltos & Variations (Handspring Salto, Front-Support Landing, Twists & Doubles)",
+    "ids": [
+      "cop-mag-FX-II.4",
+      "cop-mag-FX-II.38",
+      "cop-wag-FX-4.201",
+      "cop-wag-FX-4.601"
+    ],
+    "sampleId": "cop-mag-FX-II.38"
+  },
+  {
+    "letter": "K",
+    "family": "fx_double_back_v2",
+    "derivedFrom": "fx_double_back_v2 + fx_salto_bwd_v3",
+    "title": "Floor Double & Triple Backward Saltos",
+    "ids": [
+      "cop-mag-FX-II.46",
+      "cop-mag-FX-III.5",
+      "cop-mag-FX-III.18",
+      "cop-mag-FX-III.24",
+      "cop-wag-FX-5.602",
+      "cop-wag-FX-5.802"
+    ],
+    "sampleId": "cop-mag-FX-III.18"
+  }
+]

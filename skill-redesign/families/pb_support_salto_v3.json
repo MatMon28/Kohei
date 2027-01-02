@@ -1,0 +1,63 @@
+{
+  "id": "pb_support_salto_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "rig": {
+    "type": "PB",
+    "xStart": -3.75,
+    "xEnd": 4.45,
+    "railY": 1.76,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [-3.05, -1.92, -0.82, 0.65, 2.15, 3.65],
+    "floorY": 0.65
+  },
+  "camera": { "yaw": 8, "pitch": 6, "scale": 64 },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "ss_sw",
+      "mode": "support",
+      "stations": [0, 1],
+      "pitches": [52, -46],
+      "twist": 180,
+      "legsTogether": true,
+      "roles": ["entry", "setup"]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "ss_fl",
+      "startPos": [-0.65, 2.52, 0],
+      "endPos": [2.75, 2.34, 0],
+      "apexY": 3.54,
+      "direction": "CCW",
+      "startPitch": -82,
+      "somersaultDeg": -352,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "tValues": [0.16, 0.5, 0.84],
+      "legsTogether": true,
+      "keyPoses": [
+        { "t": 0.16, "pose": "tuck", "arch": -24, "lHip": [118, 0, 0], "rHip": [118, 0, 0], "lKnee": 118, "rKnee": 118 },
+        { "t": 0.5, "pose": "tuck", "arch": -32, "lHip": [126, 0, 0], "rHip": [126, 0, 0], "lKnee": 122, "rKnee": 122 },
+        { "t": 0.84, "pose": "tuck_open", "arch": -10, "lHip": [44, 0, 0], "rHip": [44, 0, 0], "lKnee": 28, "rKnee": 28 }
+      ]
+    },
+    {
+      "type": "PbSwingSegment",
+      "id": "ss_ua",
+      "mode": "upper-arm",
+      "armSupportHeight": 0.08,
+      "forearmReach": 0.28,
+      "stations": [5],
+      "pitches": [-410],
+      "twist": 180,
+      "legsTogether": true,
+      "roles": ["exit"]
+    }
+  ],
+  "arrows": [
+    { "id": "ss_sw_arc", "type": "swingArc", "pivot": [-2.48, 1.76, 0], "radius": 0.9, "startDeg": -152, "endDeg": -38 }
+  ]
+}

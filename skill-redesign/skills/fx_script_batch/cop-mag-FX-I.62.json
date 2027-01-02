@@ -1,0 +1,218 @@
+{
+  "id": "cop-mag-FX-I.62",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "FX",
+  "nameEn": "Any standing scale with 180° straddle, no hand hold (2 s.)",
+  "originalRef": "public/cop-media/skills/mag/FX/FX_GR1_062.svg",
+  "isStatic": true,
+  "extends": "fx_hold_v3",
+  "rig": {
+    "type": "FX",
+    "xStart": -2.95,
+    "xEnd": 2.95,
+    "floorY": 0
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 0,
+    "scale": 82
+  },
+  "segments": [
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i62_0",
+      "role": "hold",
+      "emphasis": "static",
+      "pos": [
+        -1.95,
+        0.86,
+        0
+      ],
+      "pitch": 64,
+      "twist": 16,
+      "arch": 22,
+      "headTilt": 18,
+      "lSh": [
+        152,
+        24,
+        0
+      ],
+      "rSh": [
+        152,
+        24,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        64,
+        0,
+        0
+      ],
+      "rHip": [
+        -116,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          -1.95,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i62_1",
+      "role": "hold",
+      "emphasis": "static",
+      "pos": [
+        0,
+        0.86,
+        0
+      ],
+      "pitch": 54,
+      "roll": 0,
+      "twist": 86,
+      "arch": 6,
+      "headTilt": 4,
+      "lSh": [
+        0,
+        48,
+        0
+      ],
+      "rSh": [
+        0,
+        126,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        0,
+        54,
+        0
+      ],
+      "rHip": [
+        0,
+        126,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "i62_2",
+      "role": "hold",
+      "emphasis": "static",
+      "pos": [
+        1.95,
+        0.86,
+        0
+      ],
+      "pitch": -34,
+      "twist": 16,
+      "arch": 16,
+      "headTilt": -10,
+      "lSh": [
+        28,
+        72,
+        0
+      ],
+      "rSh": [
+        28,
+        72,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        -34,
+        0,
+        0
+      ],
+      "rHip": [
+        146,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "lFootFlat": true,
+      "rFootFlat": false,
+      "anchor": {
+        "joint": "lFoot",
+        "to": [
+          1.95,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "hold_-1.95",
+      "type": "holdBadge",
+      "pos": [
+        -1.95,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "hold_0",
+      "type": "holdBadge",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    },
+    {
+      "id": "hold_1.95",
+      "type": "holdBadge",
+      "pos": [
+        1.95,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.26,
+        0
+      ],
+      "text": "2s"
+    }
+  ]
+}

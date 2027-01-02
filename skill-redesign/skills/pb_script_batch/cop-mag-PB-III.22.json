@@ -1,0 +1,263 @@
+{
+  "id": "cop-mag-PB-III.22",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "PB",
+  "nameEn": "Giant swing backward to handstand on one rail (connected to Healy-type element)",
+  "originalRef": "public/./cop-media/skills/mag/PB/PB_GR3_022.svg",
+  "extends": "pb_giant_v3",
+  "rig": {
+    "type": "PB",
+    "xStart": -4.25,
+    "xEnd": 3.45,
+    "railY": 1.78,
+    "railHalfGap": 0.24,
+    "showUprights": false,
+    "stations": [
+      -3.65,
+      -2.15,
+      -0.98,
+      0.14,
+      1.42,
+      2.75
+    ],
+    "floorY": 0.5
+  },
+  "camera": {
+    "yaw": 12,
+    "pitch": 8,
+    "scale": 66
+  },
+  "segments": [
+    {
+      "type": "PbSwingSegment",
+      "id": "III22_drop",
+      "mode": "to-handstand",
+      "stations": [
+        0,
+        1
+      ],
+      "pitches": [
+        180,
+        126
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "roles": [
+        "entry",
+        "setup"
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "III22_u1",
+      "role": "setup",
+      "station": 2,
+      "pos": [
+        -0.98,
+        1.1600000000000001,
+        0
+      ],
+      "pitch": 10,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 0,
+      "lSh": [
+        144,
+        4,
+        0
+      ],
+      "rSh": [
+        144,
+        4,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        18,
+        0,
+        0
+      ],
+      "rHip": [
+        18,
+        0,
+        0
+      ],
+      "lKnee": 34,
+      "rKnee": 34,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "straightArms": [
+        -0.72,
+        -0.69,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "III22_u2",
+      "role": "setup",
+      "station": 3,
+      "pos": [
+        0.14,
+        1.1600000000000001,
+        0
+      ],
+      "pitch": -52,
+      "twist": 0,
+      "arch": -6,
+      "headTilt": 0,
+      "lSh": [
+        126,
+        4,
+        0
+      ],
+      "rSh": [
+        126,
+        4,
+        0
+      ],
+      "lElb": 0,
+      "rElb": 0,
+      "lHip": [
+        -4,
+        0,
+        0
+      ],
+      "rHip": [
+        -4,
+        0,
+        0
+      ],
+      "lKnee": 32,
+      "rKnee": 32,
+      "legsTogether": true,
+      "allowBentLegs": true,
+      "straightArms": [
+        -0.26,
+        -0.97,
+        0
+      ],
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL"
+        },
+        "rHand": {
+          "anchor": "pbRailR"
+        }
+      }
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "III22_hop",
+      "role": "core",
+      "station": 4,
+      "pos": [
+        1.42,
+        2.52,
+        -0.16
+      ],
+      "pitch": -148,
+      "twist": 0,
+      "arch": -4,
+      "headTilt": 10,
+      "lSh": [
+        162,
+        10,
+        0
+      ],
+      "rSh": [
+        162,
+        10,
+        0
+      ],
+      "lElb": 6,
+      "rElb": 6,
+      "lHip": [
+        6,
+        0,
+        0
+      ],
+      "rHip": [
+        6,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "III22_hs1",
+      "role": "exit",
+      "emphasis": "exit",
+      "station": 5,
+      "pose": "pb_support_hs",
+      "pos": [
+        2.75,
+        2.82,
+        -0.24
+      ],
+      "pitch": -180,
+      "twist": 0,
+      "arch": 0,
+      "headTilt": 18,
+      "lHip": [
+        0,
+        0,
+        0
+      ],
+      "rHip": [
+        0,
+        0,
+        0
+      ],
+      "lKnee": 0,
+      "rKnee": 0,
+      "legsTogether": true,
+      "straightArms": "up",
+      "pins": {
+        "lHand": {
+          "anchor": "pbRailL",
+          "offset": [
+            -0.15,
+            0,
+            0
+          ]
+        },
+        "rHand": {
+          "anchor": "pbRailL",
+          "offset": [
+            0.15,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "III22_dir",
+      "type": "swingArc",
+      "pivot": [
+        -0.42,
+        1.78,
+        0
+      ],
+      "radius": 1.06,
+      "startDeg": -150,
+      "endDeg": -28
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "id": "cop-mag-HB-II.57",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "nameEn": "Swing forward 1/2 turn to salto forward straddled to hang",
+  "originalRef": "public/cop-media/skills/mag/HB/HB_GR2_057.svg",
+  "extends": "bar_salto_release_v3",
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -3.15,
+      4.05
+    ],
+    "uprightStations": [
+      0,
+      1
+    ],
+    "pivotDots": [
+      -1.68,
+      0.2,
+      1.72
+    ],
+    "barY": 2.35,
+    "floorY": 0.65,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 7,
+    "pitch": 0,
+    "scale": 64
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "delt_swing",
+      "station": 0,
+      "pivot": "highBar",
+      "rotation": "backward",
+      "direction": "CCW",
+      "exactAngles": true,
+      "angles": [
+        -156,
+        -96,
+        -34
+      ],
+      "twist": 0,
+      "legsTogether": true,
+      "allowOverlap": true,
+      "roles": [
+        "entry",
+        "setup",
+        "setup"
+      ],
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": 10,
+          "headTilt": 6,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            -8,
+            0,
+            0
+          ],
+          "rHip": [
+            -8,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.5,
+          "arch": -8,
+          "headTilt": 2,
+          "lSh": [
+            172,
+            6,
+            0
+          ],
+          "rSh": [
+            172,
+            6,
+            0
+          ],
+          "lHip": [
+            10,
+            0,
+            0
+          ],
+          "rHip": [
+            10,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -16,
+          "headTilt": -6,
+          "lSh": [
+            166,
+            8,
+            0
+          ],
+          "rSh": [
+            166,
+            8,
+            0
+          ],
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "delt_salto",
+      "startPos": [
+        -0.7,
+        2.52,
+        0
+      ],
+      "endPos": [
+        3.15,
+        2.48,
+        0
+      ],
+      "apexY": 3.78,
+      "direction": "CCW",
+      "startPitch": -92,
+      "somersaultDeg": -290,
+      "startTwist": 0,
+      "twistDeg": 180,
+      "twistStartT": 0,
+      "twistEndT": 0.18,
+      "tValues": [
+        0.06,
+        0.5,
+        0.86
+      ],
+      "keyPoses": [
+        {
+          "t": 0.06,
+          "arch": 4,
+          "headTilt": 8,
+          "legsTogether": true,
+          "lSh": [
+            152,
+            12,
+            0
+          ],
+          "rSh": [
+            152,
+            12,
+            0
+          ],
+          "lElb": 8,
+          "rElb": 8,
+          "lHip": [
+            14,
+            0,
+            0
+          ],
+          "rHip": [
+            14,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.5,
+          "arch": -18,
+          "headTilt": -6,
+          "legsTogether": false,
+          "lSh": [
+            84,
+            22,
+            0
+          ],
+          "rSh": [
+            84,
+            22,
+            0
+          ],
+          "lElb": 12,
+          "rElb": 12,
+          "lHip": [
+            96,
+            60,
+            16
+          ],
+          "rHip": [
+            96,
+            60,
+            16
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        },
+        {
+          "t": 0.86,
+          "arch": -8,
+          "headTilt": 6,
+          "legsTogether": true,
+          "lSh": [
+            152,
+            10,
+            0
+          ],
+          "rSh": [
+            152,
+            10,
+            0
+          ],
+          "lElb": 6,
+          "rElb": 6,
+          "lHip": [
+            24,
+            0,
+            0
+          ],
+          "rHip": [
+            24,
+            0,
+            0
+          ],
+          "lKnee": 0,
+          "rKnee": 0
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "delt_catch",
+      "role": "exit",
+      "station": 1,
+      "pose": "hang",
+      "pos": [
+        4.05,
+        1.4,
+        0
+      ],
+      "pitch": -396,
+      "twist": 180,
+      "legsTogether": true,
+      "straightArms": [
+        0.669,
+        -0.743,
+        0
+      ],
+      "autoBarGrip": {
+        "anchor": "highBar"
+      },
+      "gripHalfGap": 0.085
+    }
+  ],
+  "arrows": [
+    {
+      "id": "delt_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.24,
+      "startDeg": -158,
+      "endDeg": -32
+    },
+    {
+      "id": "delt_tw",
+      "type": "twistArrow",
+      "phase": 3,
+      "turns": "½",
+      "dir": 1,
+      "radius": 0.34,
+      "labelOffset": "auto"
+    }
+  ]
+}

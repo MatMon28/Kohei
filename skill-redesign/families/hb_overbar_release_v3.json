@@ -1,0 +1,183 @@
+{
+  "id": "hb_overbar_release_v3",
+  "engineVersion": 2,
+  "discipline": "MAG",
+  "apparatus": "HB",
+  "layout": {
+    "rowGapPx": 10,
+    "paddingPx": 10
+  },
+  "rig": {
+    "type": "HB",
+    "layout": "single-bar-sequence",
+    "stations": [
+      -2.65,
+      2.85
+    ],
+    "pivotDots": [
+      -1.68,
+      -0.52,
+      0.78
+    ],
+    "barY": 2.35,
+    "showGuide": true,
+    "showUprights": true
+  },
+  "camera": {
+    "yaw": 5,
+    "pitch": 2,
+    "scale": 74
+  },
+  "segments": [
+    {
+      "type": "BarSwingSegment",
+      "id": "ob_tap",
+      "pivot": "highBar",
+      "station": 0,
+      "rotation": "backward",
+      "direction": "CW",
+      "contact": "hands",
+      "startAngle": -118,
+      "endAngle": -192,
+      "samples": 2,
+      "radius": 0.96,
+      "twist": 180,
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0,
+          "arch": -10,
+          "lHip": [
+            12,
+            0,
+            0
+          ],
+          "rHip": [
+            12,
+            0,
+            0
+          ],
+          "lSh": [
+            174,
+            6,
+            0
+          ],
+          "rSh": [
+            174,
+            6,
+            0
+          ]
+        },
+        {
+          "t": 1,
+          "arch": -18,
+          "lHip": [
+            22,
+            0,
+            0
+          ],
+          "rHip": [
+            22,
+            0,
+            0
+          ],
+          "lSh": [
+            168,
+            6,
+            0
+          ],
+          "rSh": [
+            168,
+            6,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ParabolicFlightSegment",
+      "id": "ob_flight",
+      "startPos": [
+        -1.75,
+        2.98,
+        0
+      ],
+      "endPos": [
+        2.15,
+        2.66,
+        0
+      ],
+      "apexY": 4.26,
+      "direction": "CW",
+      "startPitch": 134,
+      "somersaultDeg": 576,
+      "startTwist": 180,
+      "twistDeg": 0,
+      "tValues": [
+        0.18,
+        0.5,
+        0.84
+      ],
+      "legsTogether": true,
+      "keyPoses": [
+        {
+          "t": 0.18,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.5,
+          "pose": "tuck"
+        },
+        {
+          "t": 0.84,
+          "pose": "tuck_open"
+        }
+      ]
+    },
+    {
+      "type": "StaticPhaseSegment",
+      "id": "ob_catch",
+      "role": "exit",
+      "pose": "hang",
+      "station": 1,
+      "direction": "CW",
+      "pos": [
+        2.85,
+        1.4,
+        0
+      ],
+      "pitch": 686,
+      "twist": 180,
+      "legsTogether": true,
+      "straightArms": [
+        0.64,
+        -0.77,
+        0
+      ],
+      "anchor": {
+        "joint": "handsMid",
+        "to": "highBar"
+      },
+      "autoBarGrip": {
+        "anchor": "highBar"
+      }
+    }
+  ],
+  "arrows": [
+    {
+      "id": "ob_dir",
+      "type": "swingArc",
+      "pivot": "s0.highBar",
+      "radius": 1.18,
+      "startDeg": -112,
+      "endDeg": -198
+    },
+    {
+      "id": "ob_arc",
+      "type": "flightArc",
+      "fromPhase": 2,
+      "toPhase": 4,
+      "lift": 0.34
+    }
+  ]
+}
